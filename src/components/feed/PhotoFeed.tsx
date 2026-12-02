@@ -3,15 +3,20 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Camera, Loader2, RefreshCw } from "lucide-react";
+import { Camera, RefreshCw } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import type { Cat, PostWithRelations } from "@/types/database";
+import { Button } from "@/components/ui/Button";
+import { EmptyState, ErrorState } from "@/components/ui/StateDisplay";
+import { useLanguage } from "@/hooks/useAppSettings";
 import { PostCard } from "./PostCard";
 
 interface PhotoFeedProps {
   initialPosts: PostWithRelations[];
   initialHasMore: boolean;
   currentUserId: string;
+  currentActorId: string;
+  currentDeviceId: string | null;
   isOwner: boolean;
   availableCats: Cat[];
 }
@@ -20,10 +25,13 @@ export function PhotoFeed({
   initialPosts,
   initialHasMore,
   currentUserId,
+  currentActorId,
+  currentDeviceId,
   isOwner,
   availableCats,
 }: PhotoFeedProps) {
   const router = useRouter();
+  const { lang } = useLanguage();
   const [posts, setPosts] = useState<PostWithRelations[]>(initialPosts);
   const [hasMore, setHasMore] = useState(initialHasMore);
   const [page, setPage] = useState(0);
@@ -39,8 +47,9 @@ export function PhotoFeed({
         "postgres_changes",
         { event: "INSERT", schema: "public", table: "posts" },
         (payload) => {
-          const newAuthorId = (payload.new as { author_id?: string }).author_id;
-          if (newAuthorId && newAuthorId !== currentUserId) {
+          const newDeviceId = (payload.new as { device_id?: string | null })
+            .device_id;
+          if (!currentDeviceId || newDeviceId !== currentDeviceId) {
             setHasNewPosts(true);
           }
         }
@@ -60,7 +69,7 @@ export function PhotoFeed({
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [currentUserId]);
+  }, [currentDeviceId]);
 
   async function handleRefreshFeed() {
     setHasNewPosts(false);
@@ -86,7 +95,11 @@ export function PhotoFeed({
     try {
       const res = await fetch(`/api/posts?page=${nextPage}&limit=10`);
       if (!res.ok) {
-        throw new Error("โหลดโพสต์เพิ่มเติมไม่สำเร็จ");
+        throw new Error(
+          lang === "th"
+            ? "โหลดโพสต์เพิ่มเติมไม่สำเร็จ"
+            : "Failed to load more posts"
+        );
       }
       const data = (await res.json()) as {
         posts: PostWithRelations[];
@@ -102,7 +115,11 @@ export function PhotoFeed({
       setPage(nextPage);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "เกิดข้อผิดพลาดในการโหลดข้อมูล"
+        err instanceof Error
+          ? err.message
+          : lang === "th"
+            ? "เกิดข้อผิดพลาดในการโหลดข้อมูล"
+            : "Something went wrong"
       );
     } finally {
       setLoadingMore(false);
@@ -119,24 +136,27 @@ export function PhotoFeed({
 
   if (posts.length === 0) {
     return (
-      <div className="rounded-3xl border border-dashed border-amber-200 bg-white p-8 text-center shadow-xs">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-100 text-amber-600">
-          <Camera className="h-7 w-7" />
-        </div>
-        <h2 className="mt-4 text-base font-semibold text-zinc-900">
-          ยังไม่มีรูปน้องแมวในฟีด
-        </h2>
-        <p className="mt-1 text-sm text-zinc-500">
-          มาเริ่มต้นแชร์ภาพความน่ารักของน้องแมวในบ้านกันเลย!
-        </p>
-        <Link
-          href="/upload"
-          className="mt-5 inline-flex items-center gap-2 rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-amber-500/25 transition hover:bg-amber-600"
-        >
-          <Camera className="h-4 w-4" />
-          โพสต์รูปแรก
-        </Link>
-      </div>
+      <EmptyState
+        icon={<Camera className="h-6 w-6" />}
+        title={
+          lang === "th"
+            ? "ยังไม่มีช่วงเวลาดีๆ ในฟีด"
+            : "No moments shared yet"
+        }
+        description={
+          lang === "th"
+            ? "มาเริ่มต้นแชร์ภาพหรือวิดีโอสั้นๆ ของน้องแมวและครอบครัวกันเลย"
+            : "Start sharing your first cat photo or short video with the family."
+        }
+        action={
+          <Link href="/upload">
+            <Button>
+              <Camera className="h-4 w-4" />
+              {lang === "th" ? "แชร์ช่วงเวลาแรก" : "Share First Moment"}
+            </Button>
+          </Link>
+        }
+      />
     );
   }
 
@@ -146,10 +166,12 @@ export function PhotoFeed({
         <button
           type="button"
           onClick={handleRefreshFeed}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-amber-600"
+          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-ms-forest px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:opacity-90"
         >
           <RefreshCw className="h-3.5 w-3.5" />
-          มีรูปน้องแมวใหม่! แตะเพื่อรีเฟรช
+          {lang === "th"
+            ? "มีโพสต์ใหม่จากครอบครัว! แตะเพื่อรีเฟรช"
+            : "New family moments! Tap to refresh"}
         </button>
       )}
 
@@ -158,6 +180,8 @@ export function PhotoFeed({
           key={post.id}
           post={post}
           currentUserId={currentUserId}
+          currentActorId={currentActorId}
+          currentDeviceId={currentDeviceId}
           isOwner={isOwner}
           availableCats={availableCats}
           onPostUpdated={handlePostUpdated}
@@ -165,21 +189,24 @@ export function PhotoFeed({
         />
       ))}
 
-      {error && (
-        <p className="text-center text-xs text-red-600">{error}</p>
-      )}
+      {error && <ErrorState message={error} onRetry={handleLoadMore} />}
 
       {hasMore && (
         <div className="pt-2 text-center">
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="md"
+            loading={loadingMore}
             onClick={handleLoadMore}
-            disabled={loadingMore}
-            className="inline-flex items-center gap-2 rounded-xl border border-amber-200 bg-white px-5 py-2.5 text-sm font-medium text-amber-800 shadow-xs transition hover:bg-amber-50 disabled:opacity-60"
           >
-            {loadingMore && <Loader2 className="h-4 w-4 animate-spin" />}
-            {loadingMore ? "กำลังโหลด..." : "โหลดรูปเพิ่มเติม"}
-          </button>
+            {loadingMore
+              ? lang === "th"
+                ? "กำลังโหลด..."
+                : "Loading..."
+              : lang === "th"
+                ? "โหลดเพิ่มเติม"
+                : "Load More"}
+          </Button>
         </div>
       )}
     </div>

@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getFamilyContext } from "@/lib/family/auth";
 import { CreatePostForm } from "@/components/posts/CreatePostForm";
+import { FeedSkeleton } from "@/components/ui/Skeleton";
 import type { Cat } from "@/types/database";
 
 async function UploadContent() {
@@ -16,6 +17,8 @@ async function UploadContent() {
   return (
     <CreatePostForm
       userId={context.userId}
+      deviceId={context.deviceId}
+      hasDeviceProfile={Boolean(context.deviceProfile)}
       initialCats={(cats as Cat[] | null) ?? []}
     />
   );
@@ -23,11 +26,7 @@ async function UploadContent() {
 
 export default function UploadPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="h-80 animate-pulse rounded-2xl border border-amber-100 bg-white" />
-      }
-    >
+    <Suspense fallback={<FeedSkeleton />}>
       <UploadContent />
     </Suspense>
   );

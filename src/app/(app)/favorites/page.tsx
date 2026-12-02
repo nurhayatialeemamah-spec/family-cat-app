@@ -4,6 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { getFamilyContext } from "@/lib/family/auth";
 import { fetchFamilyPosts } from "@/lib/posts/queries";
 import { PostCard } from "@/components/feed/PostCard";
+import { EmptyState } from "@/components/ui/StateDisplay";
+import { FeedSkeleton } from "@/components/ui/Skeleton";
 import type { Cat } from "@/types/database";
 
 async function FavoritesContent() {
@@ -14,8 +16,8 @@ async function FavoritesContent() {
     supabase
       .from("post_favorites")
       .select("post_id")
-      .eq("user_id", context.userId),
-    fetchFamilyPosts(supabase, context.userId, { page: 0, pageSize: 50 }),
+      .eq("actor_id", context.actorId),
+    fetchFamilyPosts(supabase, context.actorId, { page: 0, pageSize: 50 }),
     supabase.from("cats").select("*").order("name", { ascending: true }),
   ]);
 
@@ -25,23 +27,17 @@ async function FavoritesContent() {
 
   if (favoritePosts.length === 0) {
     return (
-      <div className="rounded-3xl border border-dashed border-amber-200 bg-white p-8 text-center shadow-xs">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-100 text-amber-600">
-          <Bookmark className="h-6 w-6" />
-        </div>
-        <h1 className="mt-4 text-base font-semibold text-zinc-900">
-          ยังไม่มีโพสต์ที่บันทึกไว้
-        </h1>
-        <p className="mt-1 text-sm text-zinc-500">
-          กดไอคอนบุ๊กมาร์กที่มุมขวาของโพสต์เพื่อเก็บภาพโปรดไว้ดูย้อนหลัง
-        </p>
-      </div>
+      <EmptyState
+        icon={<Bookmark className="h-6 w-6" />}
+        title="ยังไม่มีโพสต์ที่บันทึกไว้"
+        description="กดไอคอนบุ๊กมาร์กที่มุมขวาของโพสต์เพื่อเก็บภาพโปรดไว้ดูย้อนหลัง"
+      />
     );
   }
 
   return (
     <div className="space-y-4">
-      <h1 className="text-lg font-bold text-zinc-900">
+      <h1 className="text-lg font-bold text-ms-charcoal">
         รายการโปรด ({favoritePosts.length})
       </h1>
       {favoritePosts.map((post) => (
@@ -49,6 +45,8 @@ async function FavoritesContent() {
           key={post.id}
           post={post}
           currentUserId={context.userId}
+          currentActorId={context.actorId}
+          currentDeviceId={context.deviceProfile ? context.deviceId : null}
           isOwner={context.member?.role === "owner"}
           availableCats={availableCats}
         />
@@ -59,11 +57,7 @@ async function FavoritesContent() {
 
 export default function FavoritesPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="h-64 animate-pulse rounded-2xl border border-amber-100 bg-white" />
-      }
-    >
+    <Suspense fallback={<FeedSkeleton />}>
       <FavoritesContent />
     </Suspense>
   );
