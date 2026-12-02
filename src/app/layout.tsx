@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { RegisterSW } from "@/components/pwa/RegisterSW";
+import { AppProviders } from "@/components/providers/AppProviders";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -14,17 +15,17 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "MY CATS — Family Cat Photo App",
-  description: "พื้นที่เก็บรูปและเรื่องราวของน้องแมวในครอบครัว",
+  title: "MY SPACE — Private Family Photo App",
+  description: "พื้นที่ส่วนตัวสำหรับครอบครัว แชร์ภาพน่ารักของน้องแมวและช่วงเวลาดีๆ",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "MY CATS",
+    title: "MY SPACE",
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f59e0b",
+  themeColor: "#596653",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
@@ -37,8 +38,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <RegisterSW />
-        {children}
+        <AppProviders>
+          <RegisterSW />
+          {children}
+        </AppProviders>
       </body>
     </html>
   );

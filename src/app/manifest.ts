@@ -2,13 +2,13 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "MY CATS — Family Cat App",
-    short_name: "MY CATS",
-    description: "อัลบั้มภาพน้องแมวส่วนตัวสำหรับครอบครัว",
+    name: "MY SPACE — Private Family Photo App",
+    short_name: "MY SPACE",
+    description: "พื้นที่ส่วนตัวสำหรับครอบครัว แชร์ภาพน่ารักของน้องแมวและช่วงเวลาดีๆ",
     start_url: "/",
     display: "standalone",
-    background_color: "#fffbeb",
-    theme_color: "#f59e0b",
+    background_color: "#f8f6f0",
+    theme_color: "#596653",
     orientation: "portrait",
     icons: [
       {

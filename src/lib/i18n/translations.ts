@@ -1,0 +1,76 @@
+export type AppLanguage = "th" | "en";
+
+export const TRANSLATIONS = {
+  th: {
+    brandName: "MY SPACE",
+    brandTagline: "พื้นที่ส่วนตัวของครอบครัว",
+    nav: {
+      feed: "ฟีดครอบครัว",
+      share: "แชร์รูปภาพ",
+      cats: "น้องแมวของเรา",
+      members: "สมาชิก",
+      favorites: "รายการโปรด",
+      profile: "โปรไฟล์",
+      settings: "ตั้งค่า",
+    },
+    navShort: {
+      feed: "ฟีด",
+      cats: "น้องแมว",
+      share: "แชร์",
+      favorites: "โปรด",
+      members: "สมาชิก",
+    },
+    actions: {
+      installApp: "ติดตั้งแอป",
+      signIn: "เข้าสู่ระบบ",
+      signOut: "ออกจากระบบ",
+      cancel: "ยกเลิก",
+      confirm: "ยืนยัน",
+      save: "บันทึก",
+      delete: "ลบ",
+      edit: "แก้ไข",
+      retry: "ลองใหม่อีกครั้ง",
+    },
+    states: {
+      loading: "กำลังโหลด...",
+      errorTitle: "เกิดข้อผิดพลาด",
+      emptyTitle: "ยังไม่มีข้อมูล",
+    },
+  },
+  en: {
+    brandName: "MY SPACE",
+    brandTagline: "Private Family Space",
+    nav: {
+      feed: "Family Feed",
+      share: "Share Moment",
+      cats: "Our Cats",
+      members: "Members",
+      favorites: "Favorites",
+      profile: "My Profile",
+      settings: "Settings",
+    },
+    navShort: {
+      feed: "Feed",
+      cats: "Cats",
+      share: "Share",
+      favorites: "Saved",
+      members: "Family",
+    },
+    actions: {
+      installApp: "Install App",
+      signIn: "Sign In",
+      signOut: "Sign Out",
+      cancel: "Cancel",
+      confirm: "Confirm",
+      save: "Save",
+      delete: "Delete",
+      edit: "Edit",
+      retry: "Try Again",
+    },
+    states: {
+      loading: "Loading...",
+      errorTitle: "Something went wrong",
+      emptyTitle: "Nothing here yet",
+    },
+  },
+} as const;
