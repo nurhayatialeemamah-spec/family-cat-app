@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import {
   Users,
   Ticket,
@@ -11,6 +12,7 @@ import {
   UserPlus,
   UserMinus,
   Smartphone,
+  ChevronRight,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import type {
@@ -58,8 +60,12 @@ export function FamilyManager({
   const { showToast } = useToast();
 
   const [members, setMembers] = useState<FamilyMember[]>(initialMembers);
+  const [deviceMembers, setDeviceMembers] =
+    useState<DeviceProfile[]>(initialDeviceMembers);
   const [invites, setInvites] = useState<FamilyInvite[]>(initialInvites);
   const [removeTarget, setRemoveTarget] = useState<FamilyMember | null>(null);
+  const [removeDeviceTarget, setRemoveDeviceTarget] =
+    useState<DeviceProfile | null>(null);
 
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState<MemberRole>("member");
@@ -156,27 +162,59 @@ export function FamilyManager({
       setMembers((prev) =>
         prev.filter((m) => m.user_id !== removeTarget.user_id)
       );
-      showToast(lang === "th" ? "นำสมาชิกออกแล้ว" : "Member removed");
+      showToast(lang === "th" ? "นำบัญชีออกแล้ว" : "Account removed");
+    } else {
+      showToast(
+        lang === "th" ? "ลบบัญชีไม่สำเร็จ" : "Failed to remove account",
+        "error"
+      );
     }
     setRemoveTarget(null);
+  }
+
+  async function handleConfirmRemoveDevice() {
+    if (!removeDeviceTarget) return;
+
+    const supabase = createClient();
+    const { error: delError } = await supabase
+      .from("device_profiles")
+      .delete()
+      .eq("device_id", removeDeviceTarget.device_id);
+
+    if (!delError) {
+      setDeviceMembers((prev) =>
+        prev.filter((d) => d.device_id !== removeDeviceTarget.device_id)
+      );
+      showToast(
+        lang === "th"
+          ? `ลบชื่อ "${removeDeviceTarget.display_name}" ออกแล้ว`
+          : `Removed "${removeDeviceTarget.display_name}"`
+      );
+    } else {
+      showToast(
+        lang === "th" ? "ลบข้อมูลเครื่องไม่สำเร็จ" : "Failed to remove device",
+        "error"
+      );
+    }
+    setRemoveDeviceTarget(null);
   }
 
   return (
     <div className="space-y-5">
       {/* Device Members (Phones in Family) */}
-      {initialDeviceMembers.length > 0 && (
+      {deviceMembers.length > 0 && (
         <Card>
           <div className="flex items-center gap-2">
             <Smartphone className="h-5 w-5 text-ms-forest" />
             <h1 className="text-base font-bold text-ms-charcoal">
               {lang === "th"
-                ? `สมาชิกจากมือถือในบ้าน (${initialDeviceMembers.length})`
-                : `Family Devices (${initialDeviceMembers.length})`}
+                ? `สมาชิกจากมือถือในบ้าน (${deviceMembers.length})`
+                : `Family Devices (${deviceMembers.length})`}
             </h1>
           </div>
 
           <ul className="mt-4 divide-y divide-ms-border">
-            {initialDeviceMembers.map((dev) => {
+            {deviceMembers.map((dev) => {
               const count = postCountsByDevice[dev.device_id] ?? 0;
               const isCurrent = dev.device_id === currentDeviceId;
               const initials = dev.display_name.slice(0, 2).toUpperCase();
@@ -186,7 +224,10 @@ export function FamilyManager({
                   key={dev.device_id}
                   className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
                 >
-                  <div className="flex min-w-0 items-center gap-3">
+                  <Link
+                    href={`/family/${encodeURIComponent(dev.device_id)}`}
+                    className="group flex min-w-0 flex-1 items-center gap-3"
+                  >
                     {dev.avatar_url ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
@@ -199,20 +240,38 @@ export function FamilyManager({
                         {initials}
                       </div>
                     )}
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <p className="truncate text-sm font-semibold text-ms-charcoal">
-                          {dev.display_name} {isCurrent && (lang === "th" ? "(เครื่องนี้)" : "(This device)")}
+                        <p className="truncate text-sm font-semibold text-ms-charcoal group-hover:text-ms-forest">
+                          {dev.display_name}{" "}
+                          {isCurrent &&
+                            (lang === "th" ? "(เครื่องนี้)" : "(This device)")}
                         </p>
                         <span className="rounded-full bg-ms-cream px-2 py-0.5 text-[10px] font-semibold uppercase text-ms-forest">
                           {dev.role}
                         </span>
                       </div>
-                      <p className="text-xs text-ms-muted">
-                        {lang === "th" ? `${count} โพสต์` : `${count} posts`}
+                      <p className="inline-flex items-center gap-1 text-xs text-ms-muted">
+                        <span>
+                          {lang === "th"
+                            ? `${count} โพสต์ • แตะเพื่อดูโพสต์`
+                            : `${count} posts • Tap to view`}
+                        </span>
+                        <ChevronRight className="h-3 w-3" />
                       </p>
                     </div>
-                  </div>
+                  </Link>
+
+                  {isOwner && !isCurrent && (
+                    <button
+                      type="button"
+                      onClick={() => setRemoveDeviceTarget(dev)}
+                      title={lang === "th" ? "ลบบัญชีเครื่องนี้" : "Delete device"}
+                      className="shrink-0 rounded-lg border border-red-200 p-1.5 text-red-500 hover:bg-red-50"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  )}
                 </li>
               );
             })}
@@ -245,7 +304,10 @@ export function FamilyManager({
                 key={member.user_id}
                 className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
               >
-                <div className="flex min-w-0 items-center gap-3">
+                <Link
+                  href={`/family/${encodeURIComponent(member.user_id)}`}
+                  className="group flex min-w-0 flex-1 items-center gap-3"
+                >
                   {member.profile?.avatar_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -258,9 +320,9 @@ export function FamilyManager({
                       {name.slice(0, 2).toUpperCase()}
                     </div>
                   )}
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <p className="truncate text-sm font-semibold text-ms-charcoal">
+                      <p className="truncate text-sm font-semibold text-ms-charcoal group-hover:text-ms-forest">
                         {name} {isSelf && (lang === "th" ? "(คุณ)" : "(You)")}
                       </p>
                       <span
@@ -273,14 +335,17 @@ export function FamilyManager({
                         {member.role}
                       </span>
                     </div>
-                    <p className="truncate text-xs text-ms-muted">
-                      {member.profile?.email} •{" "}
-                      {lang === "th"
-                        ? `${postCount} โพสต์`
-                        : `${postCount} posts`}
+                    <p className="inline-flex items-center gap-1 truncate text-xs text-ms-muted">
+                      <span>
+                        {member.profile?.email} •{" "}
+                        {lang === "th"
+                          ? `${postCount} โพสต์`
+                          : `${postCount} posts`}
+                      </span>
+                      <ChevronRight className="h-3 w-3" />
                     </p>
                   </div>
-                </div>
+                </Link>
 
                 {isOwner && !isSelf && (
                   <div className="flex shrink-0 items-center gap-1.5">
@@ -428,11 +493,23 @@ export function FamilyManager({
         open={Boolean(removeTarget)}
         onClose={() => setRemoveTarget(null)}
         onConfirm={handleConfirmRemoveMember}
-        title={lang === "th" ? "นำสมาชิกออกจากครอบครัว" : "Remove Member"}
+        title={lang === "th" ? "ลบบัญชีสมาชิกที่เกิน" : "Remove Account"}
         description={
           lang === "th"
-            ? `ต้องการนำ ${removeTarget?.profile?.display_name || removeTarget?.profile?.email || "สมาชิก"} ออกจากครอบครัวใช่ไหม?`
-            : "Remove this member from the family?"
+            ? `ต้องการนำบัญชี ${removeTarget?.profile?.display_name || removeTarget?.profile?.email || "สมาชิก"} ออกจากครอบครัวใช่ไหม?`
+            : "Remove this account from the family?"
+        }
+      />
+
+      <ConfirmModal
+        open={Boolean(removeDeviceTarget)}
+        onClose={() => setRemoveDeviceTarget(null)}
+        onConfirm={handleConfirmRemoveDevice}
+        title={lang === "th" ? "ลบชื่อสมาชิกเครื่องที่เกิน" : "Remove Device"}
+        description={
+          lang === "th"
+            ? `ต้องการลบ "${removeDeviceTarget?.display_name ?? ""}" ออกจากรายชื่อสมาชิกใช่ไหม? (โพสต์เดิมจะยังคงอยู่)`
+            : `Remove "${removeDeviceTarget?.display_name ?? ""}" from the family list?`
         }
       />
     </div>

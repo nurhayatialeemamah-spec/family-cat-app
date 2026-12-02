@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import {
   Heart,
   MessageCircle,
@@ -395,7 +396,10 @@ export function PostCard({
       <article className="overflow-hidden rounded-2xl border border-ms-border bg-ms-surface shadow-xs transition">
         {/* Author Header */}
         <header className="relative flex items-center justify-between px-4 py-3.5">
-          <div className="flex items-center gap-3">
+          <Link
+            href={`/family/${encodeURIComponent(post.device_id || post.author_id)}`}
+            className="group flex items-center gap-3"
+          >
             {authorAvatar ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -409,14 +413,14 @@ export function PostCard({
               </div>
             )}
             <div>
-              <p className="text-sm font-semibold text-ms-charcoal">
+              <p className="text-sm font-semibold text-ms-charcoal group-hover:text-ms-forest">
                 {authorName}
               </p>
               <p className="text-[11px] text-ms-muted">
                 {formatRelativeTime(post.created_at)}
               </p>
             </div>
-          </div>
+          </Link>
 
           {(canEdit || canDelete) && (
             <div className="relative">
