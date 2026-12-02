@@ -10,6 +10,8 @@ import {
   Plus,
   Send,
   Film,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import type { Cat, MediaType } from "@/types/database";
@@ -136,6 +138,17 @@ export function CreatePostForm({
         URL.revokeObjectURL(target.previewUrl);
       }
       return prev.filter((p) => p.id !== id);
+    });
+  }
+
+  function moveMedia(index: number, direction: -1 | 1) {
+    setMedia((prev) => {
+      const targetIndex = index + direction;
+      if (targetIndex < 0 || targetIndex >= prev.length) return prev;
+      const next = [...prev];
+      const [item] = next.splice(index, 1);
+      next.splice(targetIndex, 0, item);
+      return next;
     });
   }
 
@@ -371,6 +384,9 @@ export function CreatePostForm({
                       className="h-full w-full object-cover"
                     />
                   )}
+                  <span className="absolute top-1.5 left-1.5 rounded-full bg-black/65 px-2 py-0.5 text-[10px] font-semibold text-white">
+                    {idx + 1}
+                  </span>
                   <button
                     type="button"
                     onClick={() => removeMedia(item.id)}
@@ -379,6 +395,28 @@ export function CreatePostForm({
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
+                  {media.length > 1 && (
+                    <div className="absolute right-1.5 bottom-1.5 flex gap-1">
+                      <button
+                        type="button"
+                        onClick={() => moveMedia(idx, -1)}
+                        disabled={idx === 0}
+                        aria-label="เลื่อนไปทางซ้าย"
+                        className="flex h-6 w-6 items-center justify-center rounded-full bg-black/65 text-white disabled:opacity-35"
+                      >
+                        <ChevronLeft className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => moveMedia(idx, 1)}
+                        disabled={idx === media.length - 1}
+                        aria-label="เลื่อนไปทางขวา"
+                        className="flex h-6 w-6 items-center justify-center rounded-full bg-black/65 text-white disabled:opacity-35"
+                      >
+                        <ChevronRight className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>

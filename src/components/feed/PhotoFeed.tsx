@@ -17,6 +17,8 @@ interface PhotoFeedProps {
   currentUserId: string;
   currentActorId: string;
   currentDeviceId: string | null;
+  currentDisplayName: string;
+  currentAvatarUrl: string | null;
   isOwner: boolean;
   availableCats: Cat[];
 }
@@ -27,6 +29,8 @@ export function PhotoFeed({
   currentUserId,
   currentActorId,
   currentDeviceId,
+  currentDisplayName,
+  currentAvatarUrl,
   isOwner,
   availableCats,
 }: PhotoFeedProps) {
@@ -134,34 +138,76 @@ export function PhotoFeed({
     setPosts((prev) => prev.filter((p) => p.id !== postId));
   }
 
+  const greetingCard = (
+    <div className="flex items-center justify-between gap-3 rounded-2xl border border-ms-border bg-ms-surface p-4 shadow-xs">
+      <div className="flex min-w-0 items-center gap-3">
+        {currentAvatarUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={currentAvatarUrl}
+            alt={currentDisplayName}
+            className="h-10 w-10 shrink-0 rounded-full object-cover ring-1 ring-ms-sage"
+          />
+        ) : (
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ms-cream text-xs font-bold text-ms-forest">
+            {currentDisplayName.slice(0, 2).toUpperCase()}
+          </div>
+        )}
+        <div className="min-w-0">
+          <p className="truncate text-sm font-bold text-ms-charcoal">
+            {lang === "th"
+              ? `สวัสดี, ${currentDisplayName}`
+              : `Hello, ${currentDisplayName}`}
+          </p>
+          <p className="truncate text-xs text-ms-muted">
+            {lang === "th"
+              ? "วันนี้มีรูปน่ารักๆ มาฝากครอบครัวไหม?"
+              : "Any cute moments to share today?"}
+          </p>
+        </div>
+      </div>
+
+      <Link href="/upload" className="shrink-0">
+        <Button size="sm">
+          <Camera className="h-4 w-4" />
+          {lang === "th" ? "แชร์รูป" : "Share"}
+        </Button>
+      </Link>
+    </div>
+  );
+
   if (posts.length === 0) {
     return (
-      <EmptyState
-        icon={<Camera className="h-6 w-6" />}
-        title={
-          lang === "th"
-            ? "ยังไม่มีช่วงเวลาดีๆ ในฟีด"
-            : "No moments shared yet"
-        }
-        description={
-          lang === "th"
-            ? "มาเริ่มต้นแชร์ภาพหรือวิดีโอสั้นๆ ของน้องแมวและครอบครัวกันเลย"
-            : "Start sharing your first cat photo or short video with the family."
-        }
-        action={
-          <Link href="/upload">
-            <Button>
-              <Camera className="h-4 w-4" />
-              {lang === "th" ? "แชร์ช่วงเวลาแรก" : "Share First Moment"}
-            </Button>
-          </Link>
-        }
-      />
+      <div className="space-y-4">
+        {greetingCard}
+        <EmptyState
+          icon={<Camera className="h-6 w-6" />}
+          title={
+            lang === "th"
+              ? "ยังไม่มีช่วงเวลาดีๆ ในฟีด"
+              : "No moments shared yet"
+          }
+          description={
+            lang === "th"
+              ? "มาเริ่มต้นแชร์ภาพหรือวิดีโอสั้นๆ ของน้องแมวและครอบครัวกันเลย"
+              : "Start sharing your first cat photo or short video with the family."
+          }
+          action={
+            <Link href="/upload">
+              <Button>
+                <Camera className="h-4 w-4" />
+                {lang === "th" ? "แชร์ช่วงเวลาแรก" : "Share First Moment"}
+              </Button>
+            </Link>
+          }
+        />
+      </div>
     );
   }
 
   return (
     <div className="space-y-4">
+      {greetingCard}
       {hasNewPosts && (
         <button
           type="button"

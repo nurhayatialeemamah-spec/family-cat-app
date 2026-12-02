@@ -489,8 +489,8 @@ export function PostCard({
                 aria-label="กดหัวใจ"
               >
                 <Heart
-                  className={`h-5 w-5 transition ${
-                    liked ? "fill-rose-500 text-rose-500" : ""
+                  className={`h-5 w-5 transition-transform duration-200 ${
+                    liked ? "scale-110 fill-rose-500 text-rose-500" : ""
                   }`}
                 />
                 <span>{likesCount}</span>

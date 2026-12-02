@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import type { PostPhoto } from "@/types/database";
 
 export function PhotoCarousel({ photos }: { photos: PostPhoto[] }) {
   const [index, setIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const touchStartX = useRef<number | null>(null);
 
   if (photos.length === 0) return null;
 
@@ -22,16 +23,35 @@ export function PhotoCarousel({ photos }: { photos: PostPhoto[] }) {
     setIndex((i) => (i === photos.length - 1 ? 0 : i + 1));
   }
 
+  function handleTouchStart(e: React.TouchEvent) {
+    touchStartX.current = e.touches[0]?.clientX ?? null;
+  }
+
+  function handleTouchEnd(e: React.TouchEvent) {
+    if (!hasMultiple || touchStartX.current === null) return;
+    const endX = e.changedTouches[0]?.clientX ?? touchStartX.current;
+    const delta = endX - touchStartX.current;
+    touchStartX.current = null;
+    if (Math.abs(delta) > 40) {
+      if (delta < 0) next();
+      else prev();
+    }
+  }
+
   return (
     <>
-      <div className="relative overflow-hidden bg-ms-cream/40">
+      <div
+        className="relative overflow-hidden bg-ms-cream/25"
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+      >
         {isVideo ? (
           <video
             src={current.public_url}
             controls
             playsInline
             preload="metadata"
-            className="aspect-[4/3] w-full bg-black object-contain"
+            className="max-h-[75vh] w-full bg-black object-contain"
           />
         ) : (
           <button
@@ -45,7 +65,7 @@ export function PhotoCarousel({ photos }: { photos: PostPhoto[] }) {
               src={current.public_url}
               alt={`ช่วงเวลาดีๆ ${index + 1}`}
               loading="lazy"
-              className="aspect-[4/3] w-full object-cover transition duration-300"
+              className="mx-auto max-h-[75vh] w-full object-contain transition duration-300"
             />
           </button>
         )}
@@ -90,8 +110,10 @@ export function PhotoCarousel({ photos }: { photos: PostPhoto[] }) {
 
       {lightboxOpen && !isVideo && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/92 p-4"
           onClick={() => setLightboxOpen(false)}
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
         >
           <button
             type="button"
@@ -103,14 +125,14 @@ export function PhotoCarousel({ photos }: { photos: PostPhoto[] }) {
           </button>
 
           <div
-            className="relative flex max-h-[85vh] max-w-3xl items-center justify-center"
+            className="relative flex max-h-[88vh] max-w-4xl items-center justify-center"
             onClick={(e) => e.stopPropagation()}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={current.public_url}
               alt={`ช่วงเวลาดีๆ ${index + 1}`}
-              className="max-h-[85vh] w-auto rounded-xl object-contain"
+              className="max-h-[88vh] w-auto rounded-xl object-contain"
             />
             {hasMultiple && (
               <>
@@ -118,7 +140,7 @@ export function PhotoCarousel({ photos }: { photos: PostPhoto[] }) {
                   type="button"
                   onClick={prev}
                   aria-label="ก่อนหน้า"
-                  className="absolute left-2 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 text-white hover:bg-black/75"
+                  className="absolute left-2 flex h-10 w-10 items-center justify-center rounded-full bg-black/55 text-white hover:bg-black/75"
                 >
                   <ChevronLeft className="h-5 w-5" />
                 </button>
@@ -126,7 +148,7 @@ export function PhotoCarousel({ photos }: { photos: PostPhoto[] }) {
                   type="button"
                   onClick={next}
                   aria-label="ถัดไป"
-                  className="absolute right-2 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 text-white hover:bg-black/75"
+                  className="absolute right-2 flex h-10 w-10 items-center justify-center rounded-full bg-black/55 text-white hover:bg-black/75"
                 >
                   <ChevronRight className="h-5 w-5" />
                 </button>

@@ -22,6 +22,8 @@ async function FeedContent() {
       currentUserId={context.userId}
       currentActorId={context.actorId}
       currentDeviceId={context.deviceProfile ? context.deviceId : null}
+      currentDisplayName={context.displayName}
+      currentAvatarUrl={context.avatarUrl}
       isOwner={context.member?.role === "owner"}
       availableCats={(cats as Cat[] | null) ?? []}
     />
