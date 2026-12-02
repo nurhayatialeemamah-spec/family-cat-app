@@ -9,10 +9,16 @@ async function ProfileContent() {
   const context = await getFamilyContext();
   const supabase = await createClient();
 
-  const { posts } = await fetchFamilyPosts(supabase, context.actorId, {
-    page: 0,
-    pageSize: 50,
-  });
+  const [{ posts }, { count: deviceCount }, { count: accountCount }] =
+    await Promise.all([
+      fetchFamilyPosts(supabase, context.actorId, { page: 0, pageSize: 50 }),
+      supabase
+        .from("device_profiles")
+        .select("*", { count: "exact", head: true }),
+      supabase
+        .from("family_members")
+        .select("*", { count: "exact", head: true }),
+    ]);
 
   const myPosts = posts.filter((p) =>
     context.isAuthenticated
@@ -31,6 +37,7 @@ async function ProfileContent() {
       initialName={context.displayName}
       initialAvatarUrl={context.avatarUrl}
       roleLabel={context.member?.role ?? "member"}
+      familyCount={(deviceCount ?? 0) + (accountCount ?? 0)}
       myPosts={myPosts}
     />
   );
