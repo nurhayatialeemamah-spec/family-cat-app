@@ -1,12 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { LogIn, Settings, Sparkles, User } from "lucide-react";
+import { Settings, Sparkles, User } from "lucide-react";
 import type { FamilyContext } from "@/lib/family/auth";
 import { useLanguage } from "@/hooks/useAppSettings";
 import { DesktopSidebar } from "./DesktopSidebar";
 import { MobileBottomNav } from "./MobileBottomNav";
-import { LogoutButton } from "./LogoutButton";
 import { DeviceIdentityModal } from "@/components/auth/DeviceIdentityModal";
 import { InstallAppButton } from "@/components/pwa/InstallAppButton";
 
@@ -62,31 +61,13 @@ export function AppShell({
                 <Settings className="h-4 w-4" />
               </Link>
 
-              {context.isAuthenticated ? (
-                <>
-                  <span className="hidden max-w-[120px] truncate text-xs font-medium text-ms-charcoal sm:inline">
-                    {displayName}
-                  </span>
-                  <LogoutButton />
-                </>
-              ) : (
-                <>
-                  {context.deviceProfile && (
-                    <Link
-                      href="/profile"
-                      className="hidden max-w-[120px] truncate rounded-xl bg-ms-cream/70 px-2.5 py-1 text-xs font-medium text-ms-charcoal sm:inline-block"
-                    >
-                      {displayName}
-                    </Link>
-                  )}
-                  <Link
-                    href="/login"
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-ms-border bg-ms-cream/70 px-3 py-1.5 text-xs font-semibold text-ms-charcoal transition hover:bg-ms-cream"
-                  >
-                    <LogIn className="h-3.5 w-3.5" />
-                    <span>{t.actions.signIn}</span>
-                  </Link>
-                </>
+              {context.deviceProfile && (
+                <Link
+                  href="/profile"
+                  className="hidden max-w-[140px] truncate rounded-xl bg-ms-cream/80 px-3 py-1.5 text-xs font-semibold text-ms-charcoal transition hover:bg-ms-cream sm:inline-block"
+                >
+                  {displayName}
+                </Link>
               )}
             </div>
           </div>

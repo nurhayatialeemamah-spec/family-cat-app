@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Camera, Check, LogIn, LogOut, User } from "lucide-react";
+import { Camera, Check, User } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { saveDeviceProfile } from "@/lib/family/device";
 import { Card } from "@/components/ui/Card";
@@ -120,13 +120,6 @@ export function ProfileManager({
     }
   }
 
-  async function handleLogout() {
-    const supabase = createClient();
-    await supabase.auth.signOut();
-    router.push("/login");
-    router.refresh();
-  }
-
   return (
     <div className="space-y-5">
       <Card>
@@ -196,26 +189,7 @@ export function ProfileManager({
             required
           />
 
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            {isAuthenticated ? (
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={handleLogout}
-              >
-                <LogOut className="h-4 w-4" />
-                {lang === "th" ? "ออกจากระบบ" : "Sign Out"}
-              </Button>
-            ) : (
-              <Link href="/login">
-                <Button type="button" variant="secondary" size="sm">
-                  <LogIn className="h-4 w-4" />
-                  {lang === "th" ? "เข้าสู่ระบบ / ผูกบัญชี" : "Sign In / Link"}
-                </Button>
-              </Link>
-            )}
-
+          <div className="flex justify-end">
             <Button type="submit" size="sm" loading={saving}>
               <Check className="h-4 w-4" />
               {lang === "th" ? "บันทึกโปรไฟล์" : "Save Profile"}

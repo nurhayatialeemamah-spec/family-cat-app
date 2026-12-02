@@ -1,9 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Sparkles, UserCheck, LogIn } from "lucide-react";
+import { Sparkles, UserCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { getOrCreateDeviceId, saveDeviceProfile } from "@/lib/family/device";
 import { Input } from "@/components/ui/Input";
@@ -99,14 +98,14 @@ export function DeviceIdentityModal({ needsSetup }: DeviceIdentityModalProps) {
         <form onSubmit={handleSave} className="mt-5 space-y-4">
           <Input
             id="device-display-name"
-            label={lang === "th" ? "ชื่อของคุณในบ้าน *" : "Your Unique Name *"}
+            label={lang === "th" ? "ชื่อบัญชีของคุณในบ้าน *" : "Your Account Name *"}
             value={name}
             onChange={(e) => {
               setName(e.target.value);
               if (error) setError(null);
             }}
             placeholder={
-              lang === "th" ? "เช่น แม่นุช, พ่อต้น, น้องมายด์" : "e.g. Mom, Dad, May"
+              lang === "th" ? "เช่น แม่ลัคกี้, พ่อต้น, น้องมายด์" : "e.g. Mom, Dad, May"
             }
             required
             autoFocus
@@ -122,21 +121,9 @@ export function DeviceIdentityModal({ needsSetup }: DeviceIdentityModalProps) {
             className="w-full"
           >
             <UserCheck className="h-4 w-4" />
-            {lang === "th" ? "ยืนยันชื่อและเริ่มใช้งาน" : "Confirm & Enter"}
+            {lang === "th" ? "ตั้งชื่อบัญชีและเริ่มใช้งาน" : "Confirm & Enter"}
           </Button>
         </form>
-
-        <div className="mt-4 border-t border-ms-border pt-3 text-center">
-          <Link
-            href="/login"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-ms-muted hover:text-ms-forest"
-          >
-            <LogIn className="h-3.5 w-3.5" />
-            {lang === "th"
-              ? "หรือเข้าสู่ระบบด้วยบัญชีที่มีอยู่"
-              : "Or sign in with an existing account"}
-          </Link>
-        </div>
       </div>
     </div>
   );
