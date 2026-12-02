@@ -1,19 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Download, LogIn, Settings, Sparkles, User } from "lucide-react";
+import { LogIn, Settings, Sparkles, User } from "lucide-react";
 import type { FamilyContext } from "@/lib/family/auth";
 import { useLanguage } from "@/hooks/useAppSettings";
 import { DesktopSidebar } from "./DesktopSidebar";
 import { MobileBottomNav } from "./MobileBottomNav";
 import { LogoutButton } from "./LogoutButton";
 import { DeviceIdentityModal } from "@/components/auth/DeviceIdentityModal";
-
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
-}
+import { InstallAppButton } from "@/components/pwa/InstallAppButton";
 
 export function AppShell({
   context,
@@ -23,27 +18,6 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   const { t } = useLanguage();
-  const [installPrompt, setInstallPrompt] =
-    useState<BeforeInstallPromptEvent | null>(null);
-
-  useEffect(() => {
-    function handleBeforeInstall(e: Event) {
-      e.preventDefault();
-      setInstallPrompt(e as BeforeInstallPromptEvent);
-    }
-
-    window.addEventListener("beforeinstallprompt", handleBeforeInstall);
-    return () =>
-      window.removeEventListener("beforeinstallprompt", handleBeforeInstall);
-  }, []);
-
-  async function handleInstallClick() {
-    if (!installPrompt) return;
-    await installPrompt.prompt();
-    await installPrompt.userChoice;
-    setInstallPrompt(null);
-  }
-
   const displayName = context.displayName;
   const needsDeviceSetup = !context.isAuthenticated && !context.deviceProfile;
 
@@ -70,16 +44,7 @@ export function AppShell({
             </div>
 
             <div className="flex items-center gap-2">
-              {installPrompt && (
-                <button
-                  type="button"
-                  onClick={handleInstallClick}
-                  className="inline-flex items-center gap-1 rounded-xl bg-ms-forest px-2.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:opacity-90"
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  <span>{t.actions.installApp}</span>
-                </button>
-              )}
+              <InstallAppButton />
 
               <Link
                 href="/profile"

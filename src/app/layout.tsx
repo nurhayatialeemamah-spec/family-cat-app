@@ -17,6 +17,10 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "MY SPACE — Private Family Photo App",
   description: "พื้นที่ส่วนตัวสำหรับครอบครัว แชร์ภาพน่ารักของน้องแมวและช่วงเวลาดีๆ",
+  icons: {
+    icon: "/icon-192.png",
+    apple: "/icon-192.png",
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
