@@ -1,13 +1,13 @@
 import "server-only";
-import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { FamilyMember, Profile } from "@/types/database";
 
 export interface FamilyContext {
+  isAuthenticated: boolean;
   userId: string;
   email: string;
   profile: Profile | null;
-  member: FamilyMember;
+  member: FamilyMember | null;
 }
 
 export async function getFamilyContext(): Promise<FamilyContext> {
@@ -17,7 +17,13 @@ export async function getFamilyContext(): Promise<FamilyContext> {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    redirect("/login");
+    return {
+      isAuthenticated: false,
+      userId: "",
+      email: "",
+      profile: null,
+      member: null,
+    };
   }
 
   const [{ data: member }, { data: profile }] = await Promise.all([
@@ -33,14 +39,11 @@ export async function getFamilyContext(): Promise<FamilyContext> {
       .maybeSingle(),
   ]);
 
-  if (!member) {
-    redirect("/join");
-  }
-
   return {
+    isAuthenticated: true,
     userId: user.id,
     email: user.email ?? "",
     profile: (profile as Profile | null) ?? null,
-    member: member as FamilyMember,
+    member: (member as FamilyMember | null) ?? null,
   };
 }

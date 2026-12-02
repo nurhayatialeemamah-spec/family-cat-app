@@ -19,7 +19,7 @@ async function FeedContent() {
       initialPosts={posts}
       initialHasMore={hasMore}
       currentUserId={context.userId}
-      isOwner={context.member.role === "owner"}
+      isOwner={context.member?.role === "owner"}
       availableCats={(cats as Cat[] | null) ?? []}
     />
   );

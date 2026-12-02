@@ -18,12 +18,8 @@ export async function GET(request: Request) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
   try {
-    const result = await fetchFamilyPosts(supabase, user.id, {
+    const result = await fetchFamilyPosts(supabase, user?.id ?? "", {
       page,
       pageSize,
     });

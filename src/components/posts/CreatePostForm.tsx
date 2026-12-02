@@ -151,7 +151,8 @@ export function CreatePostForm({ userId, initialCats }: CreatePostFormProps) {
         throw new Error(postError?.message ?? "สร้างโพสต์ไม่สำเร็จ");
       }
 
-      createdPostId = postData.id;
+      const postId: string = postData.id;
+      createdPostId = postId;
 
       const photoRows: Array<{
         post_id: string;
@@ -163,7 +164,7 @@ export function CreatePostForm({ userId, initialCats }: CreatePostFormProps) {
       for (let i = 0; i < photos.length; i++) {
         const item = photos[i];
         const ext = item.file.name.split(".").pop()?.toLowerCase() || "jpg";
-        const storagePath = `${userId}/${createdPostId}/${crypto.randomUUID()}.${ext}`;
+        const storagePath = `${userId}/${postId}/${crypto.randomUUID()}.${ext}`;
 
         const { error: uploadError } = await supabase.storage
           .from("cat-photos")
@@ -183,7 +184,7 @@ export function CreatePostForm({ userId, initialCats }: CreatePostFormProps) {
         } = supabase.storage.from("cat-photos").getPublicUrl(storagePath);
 
         photoRows.push({
-          post_id: createdPostId,
+          post_id: postId,
           storage_path: storagePath,
           public_url: publicUrl,
           display_order: i,
@@ -200,7 +201,7 @@ export function CreatePostForm({ userId, initialCats }: CreatePostFormProps) {
 
       if (selectedCatIds.length > 0) {
         const catRows = selectedCatIds.map((catId) => ({
-          post_id: createdPostId!,
+          post_id: postId,
           cat_id: catId,
         }));
         const { error: catsError } = await supabase

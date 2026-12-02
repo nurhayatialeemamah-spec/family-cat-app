@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Camera, Loader2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Camera, Loader2, RefreshCw } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
 import type { Cat, PostWithRelations } from "@/types/database";
 import { PostCard } from "./PostCard";
 
@@ -21,11 +23,59 @@ export function PhotoFeed({
   isOwner,
   availableCats,
 }: PhotoFeedProps) {
+  const router = useRouter();
   const [posts, setPosts] = useState<PostWithRelations[]>(initialPosts);
   const [hasMore, setHasMore] = useState(initialHasMore);
   const [page, setPage] = useState(0);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [hasNewPosts, setHasNewPosts] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const supabase = createClient();
+    const channel = supabase
+      .channel("family-feed-realtime")
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "posts" },
+        (payload) => {
+          const newAuthorId = (payload.new as { author_id?: string }).author_id;
+          if (newAuthorId && newAuthorId !== currentUserId) {
+            setHasNewPosts(true);
+          }
+        }
+      )
+      .on(
+        "postgres_changes",
+        { event: "DELETE", schema: "public", table: "posts" },
+        (payload) => {
+          const deletedId = (payload.old as { id?: string }).id;
+          if (deletedId) {
+            setPosts((prev) => prev.filter((p) => p.id !== deletedId));
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [currentUserId]);
+
+  async function handleRefreshFeed() {
+    setHasNewPosts(false);
+    const res = await fetch("/api/posts?page=0&limit=10");
+    if (res.ok) {
+      const data = (await res.json()) as {
+        posts: PostWithRelations[];
+        hasMore: boolean;
+      };
+      setPosts(data.posts);
+      setHasMore(data.hasMore);
+      setPage(0);
+    }
+    router.refresh();
+  }
 
   async function handleLoadMore() {
     if (loadingMore || !hasMore) return;
@@ -92,6 +142,17 @@ export function PhotoFeed({
 
   return (
     <div className="space-y-4">
+      {hasNewPosts && (
+        <button
+          type="button"
+          onClick={handleRefreshFeed}
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-amber-600"
+        >
+          <RefreshCw className="h-3.5 w-3.5" />
+          มีรูปน้องแมวใหม่! แตะเพื่อรีเฟรช
+        </button>
+      )}
+
       {posts.map((post) => (
         <PostCard
           key={post.id}

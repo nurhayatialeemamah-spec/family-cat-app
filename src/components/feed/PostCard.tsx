@@ -12,9 +12,10 @@ import {
   X,
   Check,
   Loader2,
+  Send,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import type { Cat, PostWithRelations } from "@/types/database";
+import type { Cat, PostComment, PostWithRelations } from "@/types/database";
 import { formatRelativeTime } from "@/lib/utils/time";
 import { PhotoCarousel } from "./PhotoCarousel";
 
@@ -48,11 +49,185 @@ export function PostCard({
   const [deleting, setDeleting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
+  // Likes & Favorites (optimistic state)
+  const [liked, setLiked] = useState(post.liked_by_me);
+  const [likesCount, setLikesCount] = useState(post.likes_count);
+  const [likePending, setLikePending] = useState(false);
+
+  const [favorited, setFavorited] = useState(post.favorited_by_me);
+  const [favPending, setFavPending] = useState(false);
+
+  // Comments
+  const [commentsOpen, setCommentsOpen] = useState(false);
+  const [comments, setComments] = useState<PostComment[]>([]);
+  const [commentsLoaded, setCommentsLoaded] = useState(false);
+  const [loadingComments, setLoadingComments] = useState(false);
+  const [commentsCount, setCommentsCount] = useState(post.comments_count);
+  const [commentText, setCommentText] = useState("");
+  const [postingComment, setPostingComment] = useState(false);
+
   const authorName =
     post.author.display_name ||
     post.author.email.split("@")[0] ||
     "สมาชิกครอบครัว";
   const initials = authorName.slice(0, 2).toUpperCase();
+
+  async function handleToggleLike() {
+    if (likePending) return;
+    setLikePending(true);
+
+    const nextLiked = !liked;
+    setLiked(nextLiked);
+    setLikesCount((c) => (nextLiked ? c + 1 : Math.max(0, c - 1)));
+
+    const supabase = createClient();
+    const { error } = nextLiked
+      ? await supabase
+          .from("post_likes")
+          .insert({ post_id: post.id, user_id: currentUserId })
+      : await supabase
+          .from("post_likes")
+          .delete()
+          .eq("post_id", post.id)
+          .eq("user_id", currentUserId);
+
+    if (error) {
+      setLiked(!nextLiked);
+      setLikesCount((c) => (!nextLiked ? c + 1 : Math.max(0, c - 1)));
+    }
+    setLikePending(false);
+  }
+
+  async function handleToggleFavorite() {
+    if (favPending) return;
+    setFavPending(true);
+
+    const nextFav = !favorited;
+    setFavorited(nextFav);
+
+    const supabase = createClient();
+    const { error } = nextFav
+      ? await supabase
+          .from("post_favorites")
+          .insert({ post_id: post.id, user_id: currentUserId })
+      : await supabase
+          .from("post_favorites")
+          .delete()
+          .eq("post_id", post.id)
+          .eq("user_id", currentUserId);
+
+    if (error) {
+      setFavorited(!nextFav);
+    }
+    setFavPending(false);
+  }
+
+  async function handleToggleComments() {
+    const nextOpen = !commentsOpen;
+    setCommentsOpen(nextOpen);
+
+    if (nextOpen && !commentsLoaded) {
+      setLoadingComments(true);
+      const supabase = createClient();
+      const { data } = await supabase
+        .from("post_comments")
+        .select(
+          `
+          id,
+          post_id,
+          author_id,
+          content,
+          created_at,
+          updated_at,
+          author:profiles!post_comments_author_id_fkey (
+            id,
+            email,
+            display_name,
+            avatar_url,
+            created_at,
+            updated_at
+          )
+        `
+        )
+        .eq("post_id", post.id)
+        .order("created_at", { ascending: true });
+
+      const normalized = ((data ?? []) as unknown as Array<
+        Omit<PostComment, "author"> & {
+          author: PostComment["author"] | PostComment["author"][];
+        }
+      >).map((row) => ({
+        ...row,
+        author: Array.isArray(row.author) ? row.author[0] : row.author,
+      }));
+
+      setComments(normalized);
+      setCommentsLoaded(true);
+      setLoadingComments(false);
+    }
+  }
+
+  async function handleAddComment(e: React.FormEvent) {
+    e.preventDefault();
+    const trimmed = commentText.trim();
+    if (!trimmed || postingComment) return;
+
+    setPostingComment(true);
+    const supabase = createClient();
+    const { data, error } = await supabase
+      .from("post_comments")
+      .insert({
+        post_id: post.id,
+        author_id: currentUserId,
+        content: trimmed,
+      })
+      .select(
+        `
+        id,
+        post_id,
+        author_id,
+        content,
+        created_at,
+        updated_at,
+        author:profiles!post_comments_author_id_fkey (
+          id,
+          email,
+          display_name,
+          avatar_url,
+          created_at,
+          updated_at
+        )
+      `
+      )
+      .single();
+
+    if (!error && data) {
+      const raw = data as unknown as Omit<PostComment, "author"> & {
+        author: PostComment["author"] | PostComment["author"][];
+      };
+      const newComment: PostComment = {
+        ...raw,
+        author: Array.isArray(raw.author) ? raw.author[0] : raw.author,
+      };
+      setComments((prev) => [...prev, newComment]);
+      setCommentsCount((c) => c + 1);
+      setCommentText("");
+    }
+    setPostingComment(false);
+  }
+
+  async function handleDeleteComment(commentId: string) {
+    const supabase = createClient();
+    const { error } = await supabase
+      .from("post_comments")
+      .delete()
+      .eq("id", commentId);
+
+    if (!error) {
+      setComments((prev) => prev.filter((c) => c.id !== commentId));
+      setCommentsCount((c) => Math.max(0, c - 1));
+    }
+  }
 
   function toggleEditCat(catId: string) {
     setEditCatIds((prev) =>
@@ -80,7 +255,6 @@ export function PostCard({
       return;
     }
 
-    // Sync post_cats
     await supabase.from("post_cats").delete().eq("post_id", post.id);
     if (editCatIds.length > 0) {
       await supabase
@@ -214,28 +388,49 @@ export function PostCard({
       {/* Photos */}
       <PhotoCarousel photos={post.photos} />
 
-      {/* Caption, Cats & Counts */}
+      {/* Interactions, Cats, Caption & Comments */}
       <div className="space-y-2.5 px-4 py-3">
         <div className="flex items-center justify-between text-zinc-600">
           <div className="flex items-center gap-4">
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium">
+            <button
+              type="button"
+              onClick={handleToggleLike}
+              disabled={likePending}
+              className="inline-flex items-center gap-1.5 text-xs font-medium transition hover:text-rose-500 active:scale-95"
+              aria-label="กดหัวใจ"
+            >
               <Heart
-                className={`h-4.5 w-4.5 ${
-                  post.liked_by_me ? "fill-rose-500 text-rose-500" : ""
+                className={`h-5 w-5 transition ${
+                  liked ? "fill-rose-500 text-rose-500" : ""
                 }`}
               />
-              {post.likes_count}
-            </span>
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium">
-              <MessageCircle className="h-4.5 w-4.5" />
-              {post.comments_count}
-            </span>
+              <span>{likesCount}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleToggleComments}
+              className="inline-flex items-center gap-1.5 text-xs font-medium transition hover:text-amber-600"
+              aria-label="แสดงความคิดเห็น"
+            >
+              <MessageCircle className="h-5 w-5" />
+              <span>{commentsCount}</span>
+            </button>
           </div>
-          <Bookmark
-            className={`h-4.5 w-4.5 ${
-              post.favorited_by_me ? "fill-amber-500 text-amber-500" : ""
-            }`}
-          />
+
+          <button
+            type="button"
+            onClick={handleToggleFavorite}
+            disabled={favPending}
+            aria-label="บันทึกรายการโปรด"
+            className="transition hover:text-amber-500 active:scale-95"
+          >
+            <Bookmark
+              className={`h-5 w-5 transition ${
+                favorited ? "fill-amber-500 text-amber-500" : ""
+              }`}
+            />
+          </button>
         </div>
 
         {actionError && (
@@ -317,6 +512,74 @@ export function PostCard({
               </p>
             )}
           </>
+        )}
+
+        {/* Comments Drawer */}
+        {commentsOpen && (
+          <div className="mt-2 space-y-3 border-t border-zinc-100 pt-3">
+            {loadingComments ? (
+              <p className="text-xs text-zinc-400">กำลังโหลดความคิดเห็น...</p>
+            ) : comments.length === 0 ? (
+              <p className="text-xs text-zinc-400">
+                ยังไม่มีความคิดเห็น มาคอมเมนต์แรกกันเลย
+              </p>
+            ) : (
+              <ul className="space-y-2">
+                {comments.map((c) => {
+                  const name =
+                    c.author?.display_name ||
+                    c.author?.email?.split("@")[0] ||
+                    "สมาชิก";
+                  const canDeleteComment =
+                    c.author_id === currentUserId || isOwner;
+                  return (
+                    <li
+                      key={c.id}
+                      className="flex items-start justify-between gap-2 rounded-xl bg-zinc-50 px-3 py-2 text-xs"
+                    >
+                      <div>
+                        <span className="font-semibold text-zinc-900">
+                          {name}{" "}
+                        </span>
+                        <span className="text-zinc-700">{c.content}</span>
+                        <p className="mt-0.5 text-[10px] text-zinc-400">
+                          {formatRelativeTime(c.created_at)}
+                        </p>
+                      </div>
+                      {canDeleteComment && (
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteComment(c.id)}
+                          aria-label="ลบความคิดเห็น"
+                          className="text-zinc-400 hover:text-red-500"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+
+            <form onSubmit={handleAddComment} className="flex gap-2">
+              <input
+                type="text"
+                value={commentText}
+                onChange={(e) => setCommentText(e.target.value)}
+                placeholder="เขียนความคิดเห็น..."
+                className="flex-1 rounded-xl border border-zinc-200 bg-zinc-50/50 px-3 py-2 text-xs outline-none focus:border-amber-500 focus:bg-white"
+              />
+              <button
+                type="submit"
+                disabled={postingComment || !commentText.trim()}
+                aria-label="ส่งความคิดเห็น"
+                className="flex items-center justify-center rounded-xl bg-amber-500 px-3 py-2 text-white disabled:opacity-50"
+              >
+                <Send className="h-3.5 w-3.5" />
+              </button>
+            </form>
+          </div>
         )}
       </div>
     </article>

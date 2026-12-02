@@ -1,10 +1,25 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Cat, Home, PlusSquare, Heart, Users, PawPrint } from "lucide-react";
+import {
+  Cat,
+  Home,
+  PlusSquare,
+  Heart,
+  Users,
+  PawPrint,
+  LogIn,
+  Download,
+} from "lucide-react";
 import type { FamilyContext } from "@/lib/family/auth";
 import { LogoutButton } from "./LogoutButton";
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+}
 
 const NAV_ITEMS = [
   { href: "/", label: "ฟีด", icon: Home },
@@ -22,8 +37,31 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const [installPrompt, setInstallPrompt] =
+    useState<BeforeInstallPromptEvent | null>(null);
+
+  useEffect(() => {
+    function handleBeforeInstall(e: Event) {
+      e.preventDefault();
+      setInstallPrompt(e as BeforeInstallPromptEvent);
+    }
+
+    window.addEventListener("beforeinstallprompt", handleBeforeInstall);
+    return () =>
+      window.removeEventListener("beforeinstallprompt", handleBeforeInstall);
+  }, []);
+
+  async function handleInstallClick() {
+    if (!installPrompt) return;
+    await installPrompt.prompt();
+    await installPrompt.userChoice;
+    setInstallPrompt(null);
+  }
+
   const displayName =
-    context.profile?.display_name || context.email.split("@")[0] || "สมาชิก";
+    context.profile?.display_name ||
+    context.email.split("@")[0] ||
+    "ผู้เยี่ยมชม";
 
   return (
     <div className="flex min-h-screen flex-col bg-amber-50/30 text-zinc-900">
@@ -39,16 +77,41 @@ export function AppShell({
             </span>
           </Link>
 
-          <div className="flex items-center gap-2.5">
-            <div className="flex items-center gap-1.5 text-right">
-              <span className="max-w-[110px] truncate text-xs font-medium text-zinc-700">
-                {displayName}
-              </span>
-              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase text-amber-800">
-                {context.member.role}
-              </span>
-            </div>
-            <LogoutButton />
+          <div className="flex items-center gap-2">
+            {installPrompt && (
+              <button
+                type="button"
+                onClick={handleInstallClick}
+                className="inline-flex items-center gap-1 rounded-xl bg-amber-500 px-2.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-amber-600"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>ติดตั้งแอป</span>
+              </button>
+            )}
+
+            {context.isAuthenticated ? (
+              <>
+                <div className="flex items-center gap-1.5 text-right">
+                  <span className="max-w-[100px] truncate text-xs font-medium text-zinc-700">
+                    {displayName}
+                  </span>
+                  {context.member && (
+                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase text-amber-800">
+                      {context.member.role}
+                    </span>
+                  )}
+                </div>
+                <LogoutButton />
+              </>
+            ) : (
+              <Link
+                href="/login"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-100"
+              >
+                <LogIn className="h-3.5 w-3.5" />
+                <span>เข้าสู่ระบบ</span>
+              </Link>
+            )}
           </div>
         </div>
       </header>
