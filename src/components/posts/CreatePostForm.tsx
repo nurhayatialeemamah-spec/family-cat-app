@@ -4,6 +4,7 @@ import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import {
   ImagePlus,
+  Camera,
   X,
   PawPrint,
   Plus,
@@ -12,6 +13,7 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import type { Cat } from "@/types/database";
+import { CameraCaptureModal } from "./CameraCaptureModal";
 
 interface SelectedPhoto {
   id: string;
@@ -38,6 +40,7 @@ export function CreatePostForm({ userId, initialCats }: CreatePostFormProps) {
   const [newCatName, setNewCatName] = useState("");
   const [addingCat, setAddingCat] = useState(false);
   const [showAddCat, setShowAddCat] = useState(false);
+  const [cameraOpen, setCameraOpen] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -72,6 +75,22 @@ export function CreatePostForm({ userId, initialCats }: CreatePostFormProps) {
 
     setPhotos((prev) => [...prev, ...accepted]);
     e.target.value = "";
+  }
+
+  function handleCapturedPhoto(file: File) {
+    if (photos.length >= MAX_PHOTOS) {
+      setError(`อัปโหลดได้สูงสุด ${MAX_PHOTOS} รูปต่อโพสต์`);
+      return;
+    }
+    setError(null);
+    setPhotos((prev) => [
+      ...prev,
+      {
+        id: crypto.randomUUID(),
+        file,
+        previewUrl: URL.createObjectURL(file),
+      },
+    ]);
   }
 
   function removePhoto(id: string) {
@@ -280,18 +299,31 @@ export function CreatePostForm({ userId, initialCats }: CreatePostFormProps) {
         )}
 
         {photos.length < MAX_PHOTOS && (
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className="flex w-full flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-amber-200 bg-amber-50/40 px-4 py-7 text-amber-800 transition hover:bg-amber-50"
-          >
-            <ImagePlus className="h-7 w-7 text-amber-500" />
-            <span className="text-sm font-medium">
-              {photos.length === 0
-                ? "แตะเพื่อเลือกรูปน้องแมว"
-                : `เพิ่มรูปอีก (${photos.length}/${MAX_PHOTOS})`}
-            </span>
-          </button>
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={() => setCameraOpen(true)}
+              className="flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-amber-300 bg-amber-50/70 px-4 py-6 text-amber-800 transition hover:bg-amber-100/70"
+            >
+              <Camera className="h-7 w-7 text-amber-600" />
+              <span className="text-sm font-semibold">
+                เปิดกล้องถ่ายรูป (มีกรอบ)
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-amber-200 bg-amber-50/30 px-4 py-6 text-amber-800 transition hover:bg-amber-50"
+            >
+              <ImagePlus className="h-7 w-7 text-amber-500" />
+              <span className="text-sm font-medium">
+                {photos.length === 0
+                  ? "เลือกรูปจากเครื่อง"
+                  : `เพิ่มรูปอีก (${photos.length}/${MAX_PHOTOS})`}
+              </span>
+            </button>
+          </div>
         )}
       </div>
 
@@ -400,6 +432,13 @@ export function CreatePostForm({ userId, initialCats }: CreatePostFormProps) {
           </>
         )}
       </button>
+
+      {cameraOpen && (
+        <CameraCaptureModal
+          onClose={() => setCameraOpen(false)}
+          onCapture={handleCapturedPhoto}
+        />
+      )}
     </form>
   );
 }

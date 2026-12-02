@@ -67,77 +67,77 @@ insert into public.family_members (user_id, role)
 values ('00000000-0000-0000-0000-000000000000', 'owner')
 on conflict (user_id) do nothing;
 
--- 2. Allow anonymous (non-logged-in) usage across tables
+-- 2. Allow open usage across tables (both anon and logged-in users)
 drop policy if exists "open_profiles_select" on public.profiles;
 create policy "open_profiles_select"
   on public.profiles for select
-  to anon
+  to public
   using (true);
 
 drop policy if exists "open_family_members_select" on public.family_members;
 create policy "open_family_members_select"
   on public.family_members for select
-  to anon
+  to public
   using (true);
 
 drop policy if exists "open_cats_all" on public.cats;
 create policy "open_cats_all"
   on public.cats for all
-  to anon
+  to public
   using (true)
   with check (true);
 
 drop policy if exists "open_posts_all" on public.posts;
 create policy "open_posts_all"
   on public.posts for all
-  to anon
+  to public
   using (true)
   with check (true);
 
 drop policy if exists "open_post_photos_all" on public.post_photos;
 create policy "open_post_photos_all"
   on public.post_photos for all
-  to anon
+  to public
   using (true)
   with check (true);
 
 drop policy if exists "open_post_cats_all" on public.post_cats;
 create policy "open_post_cats_all"
   on public.post_cats for all
-  to anon
+  to public
   using (true)
   with check (true);
 
 drop policy if exists "open_post_likes_all" on public.post_likes;
 create policy "open_post_likes_all"
   on public.post_likes for all
-  to anon
+  to public
   using (true)
   with check (true);
 
 drop policy if exists "open_post_comments_all" on public.post_comments;
 create policy "open_post_comments_all"
   on public.post_comments for all
-  to anon
+  to public
   using (true)
   with check (true);
 
 drop policy if exists "open_post_favorites_all" on public.post_favorites;
 create policy "open_post_favorites_all"
   on public.post_favorites for all
-  to anon
+  to public
   using (true)
   with check (true);
 
--- 3. Allow anonymous upload & delete in Storage bucket 'cat-photos'
+-- 3. Allow upload & delete in Storage bucket 'cat-photos'
 drop policy if exists "open_cat_photos_upload" on storage.objects;
 create policy "open_cat_photos_upload"
   on storage.objects for insert
-  to anon
+  to public
   with check (bucket_id = 'cat-photos');
 
 drop policy if exists "open_cat_photos_delete" on storage.objects;
 create policy "open_cat_photos_delete"
   on storage.objects for delete
-  to anon
+  to public
   using (bucket_id = 'cat-photos');

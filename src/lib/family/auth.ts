@@ -52,11 +52,17 @@ export async function getFamilyContext(): Promise<FamilyContext> {
       .maybeSingle(),
   ]);
 
+  const defaultMember: FamilyMember = {
+    user_id: user.id,
+    role: "member",
+    joined_at: "",
+  };
+
   return {
     isAuthenticated: true,
     userId: user.id,
     email: user.email ?? "",
     profile: (profile as Profile | null) ?? null,
-    member: (member as FamilyMember | null) ?? null,
+    member: (member as FamilyMember | null) ?? defaultMember,
   };
 }

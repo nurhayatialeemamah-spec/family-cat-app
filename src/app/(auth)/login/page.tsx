@@ -34,7 +34,14 @@ function LoginForm() {
     });
 
     if (signInError) {
-      setError("อีเมลหรือรหัสผ่านไม่ถูกต้อง");
+      const msg = signInError.message.toLowerCase();
+      if (msg.includes("email not confirmed")) {
+        setError("กรุณายืนยันอีเมลในกล่องจดหมายของคุณก่อนเข้าสู่ระบบ");
+      } else if (msg.includes("invalid login credentials")) {
+        setError("อีเมลหรือรหัสผ่านไม่ถูกต้อง");
+      } else {
+        setError(signInError.message);
+      }
       setLoading(false);
       return;
     }
