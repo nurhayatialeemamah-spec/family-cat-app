@@ -1,4 +1,5 @@
-import { Cat } from "lucide-react";
+import Link from "next/link";
+import { Sparkles } from "lucide-react";
 
 export default function AuthLayout({
   children,
@@ -6,19 +7,22 @@ export default function AuthLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-amber-50 via-orange-50/40 to-white px-4 py-8">
-      <div className="mb-6 flex flex-col items-center text-center">
-        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-500 text-white shadow-md shadow-amber-500/20">
-          <Cat className="h-8 w-8" />
+    <div className="flex min-h-screen flex-col items-center justify-center bg-ms-bg px-4 py-8 text-ms-charcoal">
+      <Link
+        href="/"
+        className="mb-6 flex flex-col items-center text-center transition hover:opacity-85"
+      >
+        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-ms-forest text-white shadow-sm">
+          <Sparkles className="h-7 w-7" />
         </div>
-        <h1 className="mt-3 text-2xl font-bold tracking-tight text-zinc-900">
-          MY CATS
+        <h1 className="mt-3 text-2xl font-bold tracking-tight text-ms-charcoal">
+          MY SPACE
         </h1>
-        <p className="mt-1 text-sm text-zinc-500">
-          อัลบั้มภาพน้องแมวส่วนตัวสำหรับครอบครัว
+        <p className="mt-1 text-sm text-ms-muted">
+          พื้นที่ส่วนตัวสำหรับครอบครัวและน้องแมว
         </p>
-      </div>
-      <div className="w-full max-w-md rounded-3xl border border-amber-100 bg-white p-6 shadow-xl shadow-amber-900/5 sm:p-8">
+      </Link>
+      <div className="w-full max-w-md rounded-2xl border border-ms-border bg-ms-surface p-6 shadow-sm sm:p-8">
         {children}
       </div>
     </div>

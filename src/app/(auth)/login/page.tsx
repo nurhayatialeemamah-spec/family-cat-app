@@ -53,9 +53,9 @@ function LoginForm() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-semibold text-zinc-900">เข้าสู่ระบบ</h2>
-        <p className="mt-1 text-sm text-zinc-500">
-          ยินดีต้อนรับกลับมาดูรูปน้องแมวในบ้าน
+        <h2 className="text-xl font-semibold text-ms-charcoal">เข้าสู่ระบบ</h2>
+        <p className="mt-1 text-sm text-ms-muted">
+          เข้าสู่ระบบเพื่อซิงค์โปรไฟล์ของคุณข้ามอุปกรณ์
         </p>
       </div>
 
@@ -124,22 +124,29 @@ function LoginForm() {
         <button
           type="submit"
           disabled={loading}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-3 text-sm font-semibold text-white shadow-sm shadow-amber-500/25 transition hover:bg-amber-600 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-ms-forest px-4 py-3 text-sm font-semibold text-white shadow-xs transition hover:opacity-90 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
         >
           <LogIn className="h-4 w-4" />
           {loading ? "กำลังเข้าสู่ระบบ..." : "เข้าสู่ระบบ"}
         </button>
       </form>
 
-      <p className="text-center text-sm text-zinc-500">
-        ยังไม่มีบัญชีใช่ไหม?{" "}
-        <Link
-          href="/register"
-          className="font-semibold text-amber-600 hover:text-amber-700"
-        >
-          สมัครสมาชิก
-        </Link>
-      </p>
+      <div className="space-y-2 text-center text-sm text-ms-muted">
+        <p>
+          ยังไม่มีบัญชีใช่ไหม?{" "}
+          <Link
+            href="/register"
+            className="font-semibold text-ms-forest hover:underline"
+          >
+            สมัครสมาชิก
+          </Link>
+        </p>
+        <p>
+          <Link href="/" className="text-xs text-ms-muted hover:underline">
+            กลับไปหน้าฟีด (ใช้งานโดยไม่ต้องล็อกอิน)
+          </Link>
+        </p>
+      </div>
     </div>
   );
 }

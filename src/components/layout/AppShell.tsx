@@ -8,6 +8,7 @@ import { useLanguage } from "@/hooks/useAppSettings";
 import { DesktopSidebar } from "./DesktopSidebar";
 import { MobileBottomNav } from "./MobileBottomNav";
 import { LogoutButton } from "./LogoutButton";
+import { DeviceIdentityModal } from "@/components/auth/DeviceIdentityModal";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -43,10 +44,8 @@ export function AppShell({
     setInstallPrompt(null);
   }
 
-  const displayName =
-    context.profile?.display_name ||
-    context.email.split("@")[0] ||
-    t.brandName;
+  const displayName = context.displayName;
+  const needsDeviceSetup = !context.isAuthenticated && !context.deviceProfile;
 
   return (
     <div className="flex min-h-screen bg-ms-bg text-ms-charcoal">
@@ -106,13 +105,23 @@ export function AppShell({
                   <LogoutButton />
                 </>
               ) : (
-                <Link
-                  href="/login"
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-ms-border bg-ms-cream/70 px-3 py-1.5 text-xs font-semibold text-ms-charcoal transition hover:bg-ms-cream"
-                >
-                  <LogIn className="h-3.5 w-3.5" />
-                  <span>{t.actions.signIn}</span>
-                </Link>
+                <>
+                  {context.deviceProfile && (
+                    <Link
+                      href="/profile"
+                      className="hidden max-w-[120px] truncate rounded-xl bg-ms-cream/70 px-2.5 py-1 text-xs font-medium text-ms-charcoal sm:inline-block"
+                    >
+                      {displayName}
+                    </Link>
+                  )}
+                  <Link
+                    href="/login"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-ms-border bg-ms-cream/70 px-3 py-1.5 text-xs font-semibold text-ms-charcoal transition hover:bg-ms-cream"
+                  >
+                    <LogIn className="h-3.5 w-3.5" />
+                    <span>{t.actions.signIn}</span>
+                  </Link>
+                </>
               )}
             </div>
           </div>
@@ -126,6 +135,9 @@ export function AppShell({
 
       {/* Mobile Bottom Navigation */}
       <MobileBottomNav />
+
+      {/* First-time Phone Identity Modal */}
+      <DeviceIdentityModal needsSetup={needsDeviceSetup} />
     </div>
   );
 }

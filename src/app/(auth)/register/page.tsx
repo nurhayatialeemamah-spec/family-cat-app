@@ -187,22 +187,29 @@ function RegisterForm() {
         <button
           type="submit"
           disabled={loading}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-3 text-sm font-semibold text-white shadow-sm shadow-amber-500/25 transition hover:bg-amber-600 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-ms-forest px-4 py-3 text-sm font-semibold text-white shadow-xs transition hover:opacity-90 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
         >
           <UserPlus className="h-4 w-4" />
           {loading ? "กำลังสร้างบัญชี..." : "สร้างบัญชี"}
         </button>
       </form>
 
-      <p className="text-center text-sm text-zinc-500">
-        มีบัญชีอยู่แล้ว?{" "}
-        <Link
-          href="/login"
-          className="font-semibold text-amber-600 hover:text-amber-700"
-        >
-          เข้าสู่ระบบ
-        </Link>
-      </p>
+      <div className="space-y-2 text-center text-sm text-ms-muted">
+        <p>
+          มีบัญชีอยู่แล้ว?{" "}
+          <Link
+            href="/login"
+            className="font-semibold text-ms-forest hover:underline"
+          >
+            เข้าสู่ระบบ
+          </Link>
+        </p>
+        <p>
+          <Link href="/" className="text-xs text-ms-muted hover:underline">
+            กลับไปหน้าฟีด (ใช้งานโดยไม่ต้องล็อกอิน)
+          </Link>
+        </p>
+      </div>
     </div>
   );
 }
