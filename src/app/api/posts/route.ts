@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { fetchFamilyPosts } from "@/lib/posts/queries";
-import { GUEST_USER_ID } from "@/lib/family/auth";
+import { DEVICE_COOKIE_NAME, GUEST_USER_ID } from "@/lib/family/auth";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -15,12 +16,17 @@ export async function GET(request: Request) {
       : limitParam;
 
   const supabase = await createClient();
+  const cookieStore = await cookies();
+  const deviceId = cookieStore.get(DEVICE_COOKIE_NAME)?.value;
+
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
+  const actorId = user?.id ?? deviceId ?? GUEST_USER_ID;
+
   try {
-    const result = await fetchFamilyPosts(supabase, user?.id ?? GUEST_USER_ID, {
+    const result = await fetchFamilyPosts(supabase, actorId, {
       page,
       pageSize,
     });

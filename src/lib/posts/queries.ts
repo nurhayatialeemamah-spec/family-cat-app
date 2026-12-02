@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type {
   Cat,
+  DeviceProfile,
   PostPhoto,
   PostWithRelations,
   Profile,
@@ -14,20 +15,22 @@ export interface FetchFeedResult {
 interface RawPostRow {
   id: string;
   author_id: string;
+  device_id: string | null;
   caption: string | null;
   created_at: string;
   updated_at: string;
   author: Profile | Profile[] | null;
+  device_profile: DeviceProfile | DeviceProfile[] | null;
   photos: PostPhoto[] | null;
   post_cats: Array<{ cat: Cat | Cat[] | null }> | null;
-  post_likes: Array<{ user_id: string }> | null;
+  post_likes: Array<{ user_id: string; actor_id?: string | null }> | null;
   post_comments: Array<{ id: string }> | null;
-  post_favorites: Array<{ user_id: string }> | null;
+  post_favorites: Array<{ user_id: string; actor_id?: string | null }> | null;
 }
 
 export async function fetchFamilyPosts(
   supabase: SupabaseClient,
-  currentUserId: string,
+  currentActorId: string,
   { page = 0, pageSize = 10 }: { page?: number; pageSize?: number } = {}
 ): Promise<FetchFeedResult> {
   const from = page * pageSize;
@@ -40,6 +43,7 @@ export async function fetchFamilyPosts(
       `
       id,
       author_id,
+      device_id,
       caption,
       created_at,
       updated_at,
@@ -51,11 +55,20 @@ export async function fetchFamilyPosts(
         created_at,
         updated_at
       ),
+      device_profile:device_profiles!posts_device_id_fkey (
+        device_id,
+        display_name,
+        avatar_url,
+        role,
+        created_at,
+        updated_at
+      ),
       photos:post_photos (
         id,
         post_id,
         storage_path,
         public_url,
+        media_type,
         display_order,
         created_at
       ),
@@ -68,13 +81,15 @@ export async function fetchFamilyPosts(
           birth_date,
           bio,
           avatar_url,
+          owner_device_id,
+          owner_name,
           created_by,
           created_at
         )
       ),
-      post_likes ( user_id ),
+      post_likes ( user_id, actor_id ),
       post_comments ( id ),
-      post_favorites ( user_id )
+      post_favorites ( user_id, actor_id )
     `
     )
     .order("created_at", { ascending: false })
@@ -92,6 +107,10 @@ export async function fetchFamilyPosts(
     const authorRecord = Array.isArray(row.author)
       ? row.author[0]
       : row.author;
+
+    const deviceProfileRecord = Array.isArray(row.device_profile)
+      ? row.device_profile[0]
+      : row.device_profile;
 
     const fallbackAuthor: Profile = {
       id: row.author_id,
@@ -117,16 +136,22 @@ export async function fetchFamilyPosts(
     return {
       id: row.id,
       author_id: row.author_id,
+      device_id: row.device_id ?? null,
       caption: row.caption,
       created_at: row.created_at,
       updated_at: row.updated_at,
       author: authorRecord ?? fallbackAuthor,
+      device_profile: deviceProfileRecord ?? null,
       photos,
       cats,
       likes_count: likes.length,
       comments_count: comments.length,
-      liked_by_me: likes.some((l) => l.user_id === currentUserId),
-      favorited_by_me: favorites.some((f) => f.user_id === currentUserId),
+      liked_by_me: likes.some(
+        (l) => (l.actor_id ?? l.user_id) === currentActorId
+      ),
+      favorited_by_me: favorites.some(
+        (f) => (f.actor_id ?? f.user_id) === currentActorId
+      ),
     };
   });
 
