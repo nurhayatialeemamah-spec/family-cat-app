@@ -20,7 +20,7 @@ export async function GET(request: Request) {
   } = await supabase.auth.getUser();
 
   try {
-    const result = await fetchFamilyPosts(supabase, user?.id ?? "", {
+    const result = await fetchFamilyPosts(supabase, user?.id ?? GUEST_USER_ID, {
       page,
       pageSize,
     });

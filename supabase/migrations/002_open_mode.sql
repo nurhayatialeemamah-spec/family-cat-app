@@ -3,6 +3,29 @@
 -- Run this in Supabase Dashboard > SQL Editor
 -- ============================================================================
 
+-- 0. Ensure compatibility if an older schema had family_id NOT NULL
+do $$
+declare
+  tbl text;
+begin
+  foreach tbl in array array['family_members', 'family_invites', 'cats', 'posts']
+  loop
+    if exists (
+      select 1
+      from information_schema.columns
+      where table_schema = 'public'
+        and table_name = tbl
+        and column_name = 'family_id'
+    ) then
+      execute format('alter table public.%I alter column family_id drop not null', tbl);
+    end if;
+  end loop;
+end $$;
+
+-- Ensure unique index on family_members(user_id) for ON CONFLICT
+create unique index if not exists idx_family_members_user_id_unique
+  on public.family_members (user_id);
+
 -- 1. Create a shared Guest / Family Profile so all features work without login
 insert into auth.users (
   id,
