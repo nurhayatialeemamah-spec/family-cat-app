@@ -2,14 +2,25 @@ import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getFamilyContext } from "@/lib/family/auth";
 import { FamilyManager } from "@/components/family/FamilyManager";
-import type { FamilyInvite, FamilyMember, Profile } from "@/types/database";
+import { FeedSkeleton } from "@/components/ui/Skeleton";
+import type {
+  DeviceProfile,
+  FamilyInvite,
+  FamilyMember,
+  Profile,
+} from "@/types/database";
 
 async function FamilyContent() {
   const context = await getFamilyContext();
   const supabase = await createClient();
   const isOwner = context.member?.role === "owner";
 
-  const [{ data: memberRows }, invitesRes] = await Promise.all([
+  const [
+    { data: memberRows },
+    { data: deviceRows },
+    { data: postRows },
+    invitesRes,
+  ] = await Promise.all([
     supabase
       .from("family_members")
       .select(
@@ -28,6 +39,11 @@ async function FamilyContent() {
       `
       )
       .order("joined_at", { ascending: true }),
+    supabase
+      .from("device_profiles")
+      .select("*")
+      .order("created_at", { ascending: true }),
+    supabase.from("posts").select("author_id, device_id"),
     isOwner
       ? supabase
           .from("family_invites")
@@ -53,23 +69,32 @@ async function FamilyContent() {
       : (row.profile ?? undefined),
   }));
 
+  const postCountsByAuthor: Record<string, number> = {};
+  const postCountsByDevice: Record<string, number> = {};
+  for (const row of postRows ?? []) {
+    const a = row.author_id as string | null;
+    const d = row.device_id as string | null;
+    if (a) postCountsByAuthor[a] = (postCountsByAuthor[a] ?? 0) + 1;
+    if (d) postCountsByDevice[d] = (postCountsByDevice[d] ?? 0) + 1;
+  }
+
   return (
     <FamilyManager
       currentUserId={context.userId}
+      currentDeviceId={context.deviceId}
       isOwner={isOwner}
       initialMembers={members}
+      initialDeviceMembers={(deviceRows as DeviceProfile[] | null) ?? []}
       initialInvites={(invitesRes.data as FamilyInvite[] | null) ?? []}
+      postCountsByAuthor={postCountsByAuthor}
+      postCountsByDevice={postCountsByDevice}
     />
   );
 }
 
 export default function FamilyPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="h-64 animate-pulse rounded-2xl border border-amber-100 bg-white" />
-      }
-    >
+    <Suspense fallback={<FeedSkeleton />}>
       <FamilyContent />
     </Suspense>
   );

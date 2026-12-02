@@ -10,15 +10,29 @@ import {
   Shield,
   UserPlus,
   UserMinus,
+  Smartphone,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import type { FamilyInvite, FamilyMember, MemberRole } from "@/types/database";
+import type {
+  DeviceProfile,
+  FamilyInvite,
+  FamilyMember,
+  MemberRole,
+} from "@/types/database";
+import { Card } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
+import { ConfirmModal } from "@/components/ui/Modal";
+import { useLanguage, useToast } from "@/hooks/useAppSettings";
 
 interface FamilyManagerProps {
   currentUserId: string;
+  currentDeviceId: string | null;
   isOwner: boolean;
   initialMembers: FamilyMember[];
+  initialDeviceMembers: DeviceProfile[];
   initialInvites: FamilyInvite[];
+  postCountsByAuthor: Record<string, number>;
+  postCountsByDevice: Record<string, number>;
 }
 
 function generateInviteCode(): string {
@@ -32,26 +46,31 @@ function generateInviteCode(): string {
 
 export function FamilyManager({
   currentUserId,
+  currentDeviceId,
   isOwner,
   initialMembers,
+  initialDeviceMembers,
   initialInvites,
+  postCountsByAuthor,
+  postCountsByDevice,
 }: FamilyManagerProps) {
+  const { lang } = useLanguage();
+  const { showToast } = useToast();
+
   const [members, setMembers] = useState<FamilyMember[]>(initialMembers);
   const [invites, setInvites] = useState<FamilyInvite[]>(initialInvites);
+  const [removeTarget, setRemoveTarget] = useState<FamilyMember | null>(null);
 
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState<MemberRole>("member");
   const [creatingInvite, setCreatingInvite] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
 
   async function handleCreateInvite(e: React.FormEvent) {
     e.preventDefault();
     if (!isOwner) return;
 
     setCreatingInvite(true);
-    setError(null);
-
     const supabase = createClient();
     const code = generateInviteCode();
 
@@ -67,7 +86,10 @@ export function FamilyManager({
       .single();
 
     if (insertError || !data) {
-      setError("สร้างรหัสเชิญไม่สำเร็จ");
+      showToast(
+        lang === "th" ? "สร้างรหัสเชิญไม่สำเร็จ" : "Failed to create invite",
+        "error"
+      );
       setCreatingInvite(false);
       return;
     }
@@ -75,6 +97,7 @@ export function FamilyManager({
     setInvites((prev) => [data as FamilyInvite, ...prev]);
     setInviteEmail("");
     setCreatingInvite(false);
+    showToast(lang === "th" ? "สร้างลิงก์เชิญเรียบร้อย" : "Invite created");
   }
 
   async function handleDeleteInvite(id: string) {
@@ -93,6 +116,7 @@ export function FamilyManager({
     const url = `${window.location.origin}/register?invite=${inv.code}`;
     await navigator.clipboard.writeText(url);
     setCopiedId(inv.id);
+    showToast(lang === "th" ? "คัดลอกลิงก์เชิญแล้ว" : "Invite link copied");
     setTimeout(() => setCopiedId(null), 2000);
   }
 
@@ -112,70 +136,150 @@ export function FamilyManager({
           m.user_id === member.user_id ? { ...m, role: nextRole } : m
         )
       );
+      showToast(
+        lang === "th" ? "เปลี่ยนสิทธิ์สมาชิกแล้ว" : "Member role updated"
+      );
     }
   }
 
-  async function handleRemoveMember(member: FamilyMember) {
-    if (!isOwner || member.user_id === currentUserId) return;
-    const name =
-      member.profile?.display_name || member.profile?.email || "สมาชิก";
-    if (!window.confirm(`ต้องการนำ ${name} ออกจากครอบครัวใช่ไหม?`)) {
+  async function handleConfirmRemoveMember() {
+    if (!removeTarget || !isOwner || removeTarget.user_id === currentUserId)
       return;
-    }
 
     const supabase = createClient();
     const { error: delError } = await supabase
       .from("family_members")
       .delete()
-      .eq("user_id", member.user_id);
+      .eq("user_id", removeTarget.user_id);
 
     if (!delError) {
-      setMembers((prev) => prev.filter((m) => m.user_id !== member.user_id));
+      setMembers((prev) =>
+        prev.filter((m) => m.user_id !== removeTarget.user_id)
+      );
+      showToast(lang === "th" ? "นำสมาชิกออกแล้ว" : "Member removed");
     }
+    setRemoveTarget(null);
   }
 
   return (
     <div className="space-y-5">
-      {/* Members List */}
-      <section className="rounded-2xl border border-amber-100 bg-white p-5 shadow-xs">
+      {/* Device Members (Phones in Family) */}
+      {initialDeviceMembers.length > 0 && (
+        <Card>
+          <div className="flex items-center gap-2">
+            <Smartphone className="h-5 w-5 text-ms-forest" />
+            <h1 className="text-base font-bold text-ms-charcoal">
+              {lang === "th"
+                ? `สมาชิกจากมือถือในบ้าน (${initialDeviceMembers.length})`
+                : `Family Devices (${initialDeviceMembers.length})`}
+            </h1>
+          </div>
+
+          <ul className="mt-4 divide-y divide-ms-border">
+            {initialDeviceMembers.map((dev) => {
+              const count = postCountsByDevice[dev.device_id] ?? 0;
+              const isCurrent = dev.device_id === currentDeviceId;
+              const initials = dev.display_name.slice(0, 2).toUpperCase();
+
+              return (
+                <li
+                  key={dev.device_id}
+                  className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    {dev.avatar_url ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={dev.avatar_url}
+                        alt={dev.display_name}
+                        className="h-10 w-10 shrink-0 rounded-full object-cover ring-1 ring-ms-sage"
+                      />
+                    ) : (
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ms-cream text-xs font-bold text-ms-forest">
+                        {initials}
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <p className="truncate text-sm font-semibold text-ms-charcoal">
+                          {dev.display_name} {isCurrent && (lang === "th" ? "(เครื่องนี้)" : "(This device)")}
+                        </p>
+                        <span className="rounded-full bg-ms-cream px-2 py-0.5 text-[10px] font-semibold uppercase text-ms-forest">
+                          {dev.role}
+                        </span>
+                      </div>
+                      <p className="text-xs text-ms-muted">
+                        {lang === "th" ? `${count} โพสต์` : `${count} posts`}
+                      </p>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      )}
+
+      {/* Account Members List */}
+      <Card>
         <div className="flex items-center gap-2">
-          <Users className="h-5 w-5 text-amber-500" />
-          <h1 className="text-base font-bold text-zinc-900">
-            สมาชิกในครอบครัว ({members.length})
-          </h1>
+          <Users className="h-5 w-5 text-ms-forest" />
+          <h2 className="text-base font-bold text-ms-charcoal">
+            {lang === "th"
+              ? `สมาชิกบัญชีครอบครัว (${members.length})`
+              : `Family Accounts (${members.length})`}
+          </h2>
         </div>
 
-        <ul className="mt-4 divide-y divide-zinc-100">
+        <ul className="mt-4 divide-y divide-ms-border">
           {members.map((member) => {
             const name =
               member.profile?.display_name ||
               member.profile?.email?.split("@")[0] ||
               "สมาชิก";
             const isSelf = member.user_id === currentUserId;
+            const postCount = postCountsByAuthor[member.user_id] ?? 0;
 
             return (
               <li
                 key={member.user_id}
                 className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
               >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <p className="truncate text-sm font-semibold text-zinc-900">
-                      {name} {isSelf && "(คุณ)"}
+                <div className="flex min-w-0 items-center gap-3">
+                  {member.profile?.avatar_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={member.profile.avatar_url}
+                      alt={name}
+                      className="h-10 w-10 shrink-0 rounded-full object-cover ring-1 ring-ms-border"
+                    />
+                  ) : (
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ms-cream text-xs font-bold text-ms-forest">
+                      {name.slice(0, 2).toUpperCase()}
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <p className="truncate text-sm font-semibold text-ms-charcoal">
+                        {name} {isSelf && (lang === "th" ? "(คุณ)" : "(You)")}
+                      </p>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${
+                          member.role === "owner"
+                            ? "bg-ms-forest text-white"
+                            : "bg-ms-cream text-ms-muted"
+                        }`}
+                      >
+                        {member.role}
+                      </span>
+                    </div>
+                    <p className="truncate text-xs text-ms-muted">
+                      {member.profile?.email} •{" "}
+                      {lang === "th"
+                        ? `${postCount} โพสต์`
+                        : `${postCount} posts`}
                     </p>
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${
-                        member.role === "owner"
-                          ? "bg-amber-100 text-amber-800"
-                          : "bg-zinc-100 text-zinc-600"
-                      }`}
-                    >
-                      {member.role}
-                    </span>
                   </div>
-                  <p className="truncate text-xs text-zinc-400">
-                    {member.profile?.email}
-                  </p>
                 </div>
 
                 {isOwner && !isSelf && (
@@ -184,15 +288,15 @@ export function FamilyManager({
                       type="button"
                       onClick={() => handleToggleRole(member)}
                       title="สลับสิทธิ์ Owner / Member"
-                      className="rounded-lg border border-zinc-200 p-1.5 text-zinc-600 hover:bg-zinc-50"
+                      className="rounded-lg border border-ms-border p-1.5 text-ms-muted hover:bg-ms-cream hover:text-ms-charcoal"
                     >
                       <Shield className="h-3.5 w-3.5" />
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleRemoveMember(member)}
+                      onClick={() => setRemoveTarget(member)}
                       title="นำออกจากครอบครัว"
-                      className="rounded-lg border border-red-100 p-1.5 text-red-500 hover:bg-red-50"
+                      className="rounded-lg border border-red-200 p-1.5 text-red-500 hover:bg-red-50"
                     >
                       <UserMinus className="h-3.5 w-3.5" />
                     </button>
@@ -202,15 +306,15 @@ export function FamilyManager({
             );
           })}
         </ul>
-      </section>
+      </Card>
 
       {/* Owner Invite Section */}
       {isOwner && (
-        <section className="space-y-4 rounded-2xl border border-amber-100 bg-white p-5 shadow-xs">
+        <Card className="space-y-4">
           <div className="flex items-center gap-2">
-            <UserPlus className="h-5 w-5 text-amber-500" />
-            <h2 className="text-base font-bold text-zinc-900">
-              เชิญสมาชิกใหม่เข้าครอบครัว
+            <UserPlus className="h-5 w-5 text-ms-forest" />
+            <h2 className="text-base font-bold text-ms-charcoal">
+              {lang === "th" ? "เชิญสมาชิกใหม่เข้าครอบครัว" : "Invite Family Member"}
             </h2>
           </div>
 
@@ -220,35 +324,35 @@ export function FamilyManager({
                 type="email"
                 value={inviteEmail}
                 onChange={(e) => setInviteEmail(e.target.value)}
-                placeholder="อีเมลผู้รับเชิญ (ไม่บังคับ)"
-                className="sm:col-span-2 rounded-xl border border-zinc-200 bg-zinc-50/50 px-3 py-2 text-sm outline-none focus:border-amber-500 focus:bg-white"
+                placeholder={
+                  lang === "th"
+                    ? "อีเมลผู้รับเชิญ (ไม่บังคับ)"
+                    : "Email (optional)"
+                }
+                className="sm:col-span-2 rounded-xl border border-ms-border bg-ms-bg px-3 py-2 text-sm text-ms-charcoal outline-none focus:border-ms-forest focus:bg-ms-surface"
               />
               <select
                 value={inviteRole}
                 onChange={(e) => setInviteRole(e.target.value as MemberRole)}
-                className="rounded-xl border border-zinc-200 bg-zinc-50/50 px-3 py-2 text-sm outline-none focus:border-amber-500 focus:bg-white"
+                className="rounded-xl border border-ms-border bg-ms-bg px-3 py-2 text-sm text-ms-charcoal outline-none focus:border-ms-forest focus:bg-ms-surface"
               >
                 <option value="member">Member</option>
                 <option value="owner">Owner</option>
               </select>
             </div>
 
-            {error && <p className="text-xs text-red-600">{error}</p>}
-
-            <button
-              type="submit"
-              disabled={creatingInvite}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-amber-600 disabled:opacity-60"
-            >
+            <Button type="submit" loading={creatingInvite} className="w-full">
               <Ticket className="h-4 w-4" />
-              {creatingInvite ? "กำลังสร้างรหัสเชิญ..." : "สร้างลิงก์ / รหัสเชิญ"}
-            </button>
+              {lang === "th"
+                ? "สร้างลิงก์ / รหัสเชิญ"
+                : "Generate Invite Link"}
+            </Button>
           </form>
 
           {invites.length > 0 && (
-            <div className="space-y-2 border-t border-zinc-100 pt-3">
-              <p className="text-xs font-medium text-zinc-500">
-                รายการคำเชิญล่าสุด
+            <div className="space-y-2 border-t border-ms-border pt-3">
+              <p className="text-xs font-medium text-ms-muted">
+                {lang === "th" ? "รายการคำเชิญล่าสุด" : "Recent Invites"}
               </p>
               <ul className="space-y-2">
                 {invites.map((inv) => {
@@ -257,27 +361,27 @@ export function FamilyManager({
                   return (
                     <li
                       key={inv.id}
-                      className="flex items-center justify-between gap-2 rounded-xl border border-zinc-100 bg-zinc-50 px-3 py-2.5 text-xs"
+                      className="flex items-center justify-between gap-2 rounded-xl border border-ms-border bg-ms-bg px-3 py-2.5 text-xs"
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="font-mono font-bold text-zinc-900">
+                          <span className="font-mono font-bold text-ms-charcoal">
                             {inv.code}
                           </span>
-                          <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-800">
+                          <span className="rounded bg-ms-cream px-1.5 py-0.5 text-[10px] font-medium text-ms-forest">
                             {inv.role}
                           </span>
                           {used ? (
-                            <span className="text-emerald-600">ใช้แล้ว</span>
+                            <span className="text-ms-forest">ใช้แล้ว</span>
                           ) : expired ? (
                             <span className="text-red-500">หมดอายุ</span>
                           ) : (
-                            <span className="text-amber-600">รอใช้งาน</span>
+                            <span className="text-ms-muted">รอใช้งาน</span>
                           )}
                         </div>
                         {inv.email && (
-                          <p className="truncate text-[11px] text-zinc-400">
-                            สำหรับ: {inv.email}
+                          <p className="truncate text-[11px] text-ms-muted">
+                            {inv.email}
                           </p>
                         )}
                       </div>
@@ -287,12 +391,11 @@ export function FamilyManager({
                           <button
                             type="button"
                             onClick={() => handleCopyInvite(inv)}
-                            title="คัดลอกลิงก์เชิญ"
-                            className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-700 hover:bg-zinc-50"
+                            className="inline-flex items-center gap-1 rounded-lg border border-ms-border bg-ms-surface px-2.5 py-1 text-[11px] font-medium text-ms-charcoal hover:bg-ms-cream"
                           >
                             {copiedId === inv.id ? (
                               <>
-                                <Check className="h-3 w-3 text-emerald-600" />
+                                <Check className="h-3 w-3 text-ms-forest" />
                                 คัดลอกแล้ว
                               </>
                             ) : (
@@ -306,8 +409,8 @@ export function FamilyManager({
                         <button
                           type="button"
                           onClick={() => handleDeleteInvite(inv.id)}
-                          title="ลบคำเชิญ"
-                          className="rounded-lg p-1.5 text-zinc-400 hover:text-red-500"
+                          aria-label="ลบคำเชิญ"
+                          className="rounded-lg p-1.5 text-ms-muted hover:text-red-500"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -318,8 +421,20 @@ export function FamilyManager({
               </ul>
             </div>
           )}
-        </section>
+        </Card>
       )}
+
+      <ConfirmModal
+        open={Boolean(removeTarget)}
+        onClose={() => setRemoveTarget(null)}
+        onConfirm={handleConfirmRemoveMember}
+        title={lang === "th" ? "นำสมาชิกออกจากครอบครัว" : "Remove Member"}
+        description={
+          lang === "th"
+            ? `ต้องการนำ ${removeTarget?.profile?.display_name || removeTarget?.profile?.email || "สมาชิก"} ออกจากครอบครัวใช่ไหม?`
+            : "Remove this member from the family?"
+        }
+      />
     </div>
   );
 }
