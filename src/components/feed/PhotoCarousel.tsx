@@ -12,6 +12,7 @@ export function PhotoCarousel({ photos }: { photos: PostPhoto[] }) {
 
   const current = photos[index] ?? photos[0];
   const hasMultiple = photos.length > 1;
+  const isVideo = current.media_type === "video";
 
   function prev() {
     setIndex((i) => (i === 0 ? photos.length - 1 : i - 1));
@@ -23,21 +24,31 @@ export function PhotoCarousel({ photos }: { photos: PostPhoto[] }) {
 
   return (
     <>
-      <div className="relative overflow-hidden bg-zinc-100">
-        <button
-          type="button"
-          onClick={() => setLightboxOpen(true)}
-          className="block w-full focus:outline-none"
-          aria-label="ดูรูปขนาดเต็ม"
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+      <div className="relative overflow-hidden bg-ms-cream/40">
+        {isVideo ? (
+          <video
             src={current.public_url}
-            alt={`รูปน้องแมว ${index + 1}`}
-            loading="lazy"
-            className="aspect-[4/3] w-full object-cover transition duration-300"
+            controls
+            playsInline
+            preload="metadata"
+            className="aspect-[4/3] w-full bg-black object-contain"
           />
-        </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setLightboxOpen(true)}
+            className="block w-full focus:outline-none"
+            aria-label="ดูรูปขนาดเต็ม"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={current.public_url}
+              alt={`ช่วงเวลาดีๆ ${index + 1}`}
+              loading="lazy"
+              className="aspect-[4/3] w-full object-cover transition duration-300"
+            />
+          </button>
+        )}
 
         {hasMultiple && (
           <>
@@ -48,7 +59,7 @@ export function PhotoCarousel({ photos }: { photos: PostPhoto[] }) {
             <button
               type="button"
               onClick={prev}
-              aria-label="รูปก่อนหน้า"
+              aria-label="ก่อนหน้า"
               className="absolute top-1/2 left-2.5 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-xs transition hover:bg-black/65"
             >
               <ChevronLeft className="h-4 w-4" />
@@ -57,7 +68,7 @@ export function PhotoCarousel({ photos }: { photos: PostPhoto[] }) {
             <button
               type="button"
               onClick={next}
-              aria-label="รูปถัดไป"
+              aria-label="ถัดไป"
               className="absolute top-1/2 right-2.5 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-xs transition hover:bg-black/65"
             >
               <ChevronRight className="h-4 w-4" />
@@ -77,7 +88,7 @@ export function PhotoCarousel({ photos }: { photos: PostPhoto[] }) {
         )}
       </div>
 
-      {lightboxOpen && (
+      {lightboxOpen && !isVideo && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4"
           onClick={() => setLightboxOpen(false)}
@@ -98,7 +109,7 @@ export function PhotoCarousel({ photos }: { photos: PostPhoto[] }) {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={current.public_url}
-              alt={`รูปน้องแมว ${index + 1}`}
+              alt={`ช่วงเวลาดีๆ ${index + 1}`}
               className="max-h-[85vh] w-auto rounded-xl object-contain"
             />
             {hasMultiple && (
@@ -106,7 +117,7 @@ export function PhotoCarousel({ photos }: { photos: PostPhoto[] }) {
                 <button
                   type="button"
                   onClick={prev}
-                  aria-label="รูปก่อนหน้า"
+                  aria-label="ก่อนหน้า"
                   className="absolute left-2 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 text-white hover:bg-black/75"
                 >
                   <ChevronLeft className="h-5 w-5" />
@@ -114,7 +125,7 @@ export function PhotoCarousel({ photos }: { photos: PostPhoto[] }) {
                 <button
                   type="button"
                   onClick={next}
-                  aria-label="รูปถัดไป"
+                  aria-label="ถัดไป"
                   className="absolute right-2 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 text-white hover:bg-black/75"
                 >
                   <ChevronRight className="h-5 w-5" />
