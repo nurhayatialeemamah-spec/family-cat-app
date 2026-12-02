@@ -2,6 +2,8 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import type { FamilyMember, Profile } from "@/types/database";
 
+export const GUEST_USER_ID = "00000000-0000-0000-0000-000000000000";
+
 export interface FamilyContext {
   isAuthenticated: boolean;
   userId: string;
@@ -19,10 +21,21 @@ export async function getFamilyContext(): Promise<FamilyContext> {
   if (!user) {
     return {
       isAuthenticated: false,
-      userId: "",
-      email: "",
-      profile: null,
-      member: null,
+      userId: GUEST_USER_ID,
+      email: "family@mycats.local",
+      profile: {
+        id: GUEST_USER_ID,
+        email: "family@mycats.local",
+        display_name: "ครอบครัว MY CATS",
+        avatar_url: null,
+        created_at: "",
+        updated_at: "",
+      },
+      member: {
+        user_id: GUEST_USER_ID,
+        role: "owner",
+        joined_at: "",
+      },
     };
   }
 

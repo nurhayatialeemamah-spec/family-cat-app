@@ -10,22 +10,6 @@ async function FavoritesContent() {
   const context = await getFamilyContext();
   const supabase = await createClient();
 
-  if (!context.isAuthenticated) {
-    return (
-      <div className="rounded-3xl border border-dashed border-amber-200 bg-white p-8 text-center shadow-xs">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-100 text-amber-600">
-          <Bookmark className="h-6 w-6" />
-        </div>
-        <h1 className="mt-4 text-base font-semibold text-zinc-900">
-          รายการโปรดของคุณ
-        </h1>
-        <p className="mt-1 text-sm text-zinc-500">
-          เข้าสู่ระบบเพื่อบันทึกและดูรูปน้องแมวที่คุณชื่นชอบ
-        </p>
-      </div>
-    );
-  }
-
   const [{ data: favRows }, { posts }, { data: cats }] = await Promise.all([
     supabase
       .from("post_favorites")
